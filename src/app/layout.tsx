@@ -19,6 +19,21 @@ export const metadata: Metadata = {
   },
   description:
     "Plataforma nacional de gestión, seguimiento y evaluación de Castillo del Rey Honduras.",
+  applicationName: "CDR Connect",
+  openGraph: {
+    title: "CDR Connect | Castillo del Rey Honduras",
+    description:
+      "Gestiona equipos, actividades, reportes y evaluaciones de Castillo del Rey Honduras desde una plataforma nacional.",
+    siteName: "CDR Connect",
+    locale: "es_HN",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CDR Connect | Castillo del Rey Honduras",
+    description:
+      "Plataforma nacional para la gestión, seguimiento y evaluación de los equipos Castillo del Rey Honduras.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

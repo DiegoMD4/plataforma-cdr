@@ -39,6 +39,7 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Autenticación | Simulada con cookie httpOnly y selector de perfil demo |
 | Evaluación | Motor configurable con **rúbrica demo ilustrativa** (`RUBRICA_DEMO`), marcada como tal en la UI |
 | Identidad visual | Azul marino profundo + dorado, superficies neutras, estilo SaaS limpio y mobile-first |
+| Isotipo y favicon | Escudo azul marino con corona dorada y una “C” blanca, en SVG (`src/app/icon.svg`) |
 | Idioma | Interfaz y dominio en español; términos técnicos del framework en inglés |
 | Zona horaria | `America/Tegucigalpa`, fechas en `es-HN` |
 
