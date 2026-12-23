@@ -12,6 +12,7 @@ import { formatearNumero } from "@/lib/formato";
 import { requerirSesion } from "@/server/auth";
 import { puedeCrearEquipos } from "@/server/authz";
 import { listarEstructura } from "@/server/queries/organizacion";
+import { esAdminNacional } from "@/server/authz";
 
 export const metadata: Metadata = {
   title: "Estructura organizativa",
@@ -41,15 +42,25 @@ export default async function EstructuraPage() {
         titulo="Estructura organizativa"
         descripcion="Nacional → Región → Zona → Iglesia → Equipo CDR. El árbol se filtra según tu ámbito y rol."
         acciones={
-          puedeCrear ? (
-            <Link
-              href="/equipos/nuevo"
-              className={estilosBoton({ variante: "primary" })}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Nuevo equipo
-            </Link>
-          ) : null
+          <>
+            {esAdminNacional(usuario) ? (
+              <Link
+                href="/estructura/configurar"
+                className={estilosBoton({ variante: "secondary" })}
+              >
+                Configurar jerarquía
+              </Link>
+            ) : null}
+            {puedeCrear ? (
+              <Link
+                href="/equipos/nuevo"
+                className={estilosBoton({ variante: "primary" })}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Nuevo equipo
+              </Link>
+            ) : null}
+          </>
         }
       />
 

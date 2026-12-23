@@ -1,0 +1,349 @@
+Project cdr_connect {
+  database_type: 'PostgreSQL'
+  Note: 'CDR Connect Honduras. Supabase usa PostgreSQL. UUIDs y timestamps se generarán en migraciones SQL; auth.users es administrado por Supabase Auth.'
+}
+
+Enum estado_activo { activa inactiva }
+Enum estado_equipo { activo en_formacion inactivo suspendido }
+Enum sexo_castillista { M F }
+Enum estado_castillista { activo inactivo }
+Enum estado_periodo { abierto cerrado }
+Enum estado_evidencia { pendiente validada rechazada }
+Enum estado_reporte { abierto en_proceso enviado en_revision con_observaciones reenviado aprobado cerrado }
+Enum estado_evaluacion { aprobada publicada }
+Enum rol_usuario { admin_nacional admin_regional admin_zonal lider_equipo supervisor_nacional }
+Enum estado_notificacion { pendiente enviada leida archivada }
+Enum estado_evento { borrador publicado cancelado finalizado }
+
+Table regiones {
+  id uuid [pk, default: `gen_random_uuid()`]
+  codigo varchar(30) [not null, unique]
+  nombre varchar(120) [not null]
+  descripcion text
+  responsable_nombre varchar(200)
+  estado estado_activo [not null, default: 'activa']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table zonas {
+  id uuid [pk, default: `gen_random_uuid()`]
+  region_id uuid [not null, ref: > regiones.id]
+  codigo varchar(30) [not null, unique]
+  nombre varchar(120) [not null]
+  descripcion text
+  responsable_nombre varchar(200)
+  estado estado_activo [not null, default: 'activa']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table iglesias {
+  id uuid [pk, default: `gen_random_uuid()`]
+  zona_id uuid [not null, ref: > zonas.id]
+  codigo varchar(30) [not null, unique]
+  nombre varchar(160) [not null]
+  direccion text
+  departamento varchar(100)
+  municipio varchar(100)
+  pastor_nombre varchar(200)
+  telefono varchar(30)
+  email varchar(254)
+  estado estado_activo [not null, default: 'activa']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table equipos {
+  id uuid [pk, default: `gen_random_uuid()`]
+  iglesia_id uuid [not null, ref: > iglesias.id]
+  codigo varchar(30) [not null, unique]
+  nombre varchar(160) [not null]
+  fecha_fundacion date
+  lider_id uuid [ref: > castillistas.id]
+  lider_secundario_id uuid [ref: > castillistas.id]
+  telefono varchar(30)
+  email varchar(254)
+  estado estado_equipo [not null, default: 'en_formacion']
+  observaciones text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'El frontend evita nombres repetidos dentro de la misma iglesia sin distinguir mayúsculas. Crear índice único sobre (iglesia_id, lower(nombre)) en SQL.'
+}
+
+Table usuarios {
+  // Perfil de aplicación 1:1 con auth.users de Supabase; no guardar contraseñas aquí.
+  id uuid [pk, ref: - auth.users.id]
+  nombre varchar(200) [not null]
+  email varchar(254) [not null, unique]
+  rol rol_usuario [not null]
+  titulo varchar(120) [not null]
+  descripcion text [not null]
+  region_id uuid [ref: > regiones.id]
+  zona_id uuid [ref: > zonas.id]
+  equipo_id uuid [ref: > equipos.id]
+  activo boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (rol, region_id)
+    (rol, zona_id)
+    (rol, equipo_id)
+  }
+}
+
+Table cargos {
+  id uuid [pk, default: `gen_random_uuid()`]
+  codigo varchar(40) [not null, unique]
+  nombre varchar(100) [not null]
+  descripcion text
+  activo boolean [not null, default: true]
+  orden smallint [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table castillistas {
+  id uuid [pk, default: `gen_random_uuid()`]
+  codigo varchar(40) [not null, unique]
+  nombres varchar(120) [not null]
+  apellidos varchar(120) [not null]
+  fecha_nacimiento date
+  sexo sexo_castillista
+  telefono varchar(30)
+  email varchar(254) [not null]
+  departamento varchar(100)
+  municipio varchar(100)
+  direccion text
+  fecha_ingreso date [not null]
+  estado estado_castillista [not null, default: 'activo']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  Note: 'El frontend rechaza correos repetidos y también una combinación de nombres, apellidos y fecha de nacimiento repetida; aplicar índices únicos normalizados en SQL.'
+}
+
+Table equipo_miembros {
+  id uuid [pk, default: `gen_random_uuid()`]
+  castillista_id uuid [not null, ref: > castillistas.id]
+  equipo_id uuid [not null, ref: > equipos.id]
+  cargo_id uuid [not null, ref: > cargos.id]
+  fecha_ingreso date [not null]
+  fecha_salida date
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (castillista_id, fecha_ingreso)
+    (equipo_id, fecha_salida)
+  }
+  Note: 'Historial de pertenencia. CHECK fecha_salida >= fecha_ingreso y exclusión/trigger para impedir membresías activas simultáneas según regla de negocio.'
+}
+
+Table periodos {
+  id uuid [pk, default: `gen_random_uuid()`]
+  clave varchar(7) [not null, unique, note: 'Formato YYYY-MM']
+  nombre varchar(40) [not null]
+  anio smallint [not null]
+  mes smallint [not null]
+  fecha_apertura date [not null]
+  fecha_limite date [not null]
+  estado estado_periodo [not null, default: 'abierto']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes { (anio, mes) [unique] }
+  Note: 'El frontend espera un único período abierto a la vez; aplicar índice único parcial WHERE estado = abierto.'
+}
+
+Table categorias_actividad {
+  id uuid [pk, default: `gen_random_uuid()`]
+  codigo varchar(40) [not null, unique]
+  nombre varchar(120) [not null]
+  descripcion text
+  activa boolean [not null, default: true]
+  orden smallint [not null, default: 0]
+}
+
+Table reportes {
+  id uuid [pk, default: `gen_random_uuid()`]
+  equipo_id uuid [not null, ref: > equipos.id]
+  periodo_id uuid [not null, ref: > periodos.id]
+  estado estado_reporte [not null, default: 'abierto']
+  fecha_apertura date [not null]
+  fecha_limite date [not null]
+  fecha_envio timestamptz
+  responsable_nombre varchar(200) [not null]
+  observaciones text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes { (equipo_id, periodo_id) [unique] }
+}
+
+Table actividades {
+  id uuid [pk, default: `gen_random_uuid()`]
+  equipo_id uuid [not null, ref: > equipos.id]
+  periodo_id uuid [not null, ref: > periodos.id]
+  reporte_id uuid [not null, ref: > reportes.id]
+  categoria_id uuid [not null, ref: > categorias_actividad.id]
+  nombre varchar(180) [not null]
+  descripcion text
+  fecha date [not null]
+  lugar varchar(200)
+  participantes integer [not null, default: 0]
+  responsable_nombre varchar(200)
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes { (equipo_id, periodo_id) }
+  Note: 'equipo_id y periodo_id reflejan el dominio del frontend; SQL debe comprobar que coinciden con el reporte_id.'
+}
+
+Table evidencias {
+  id uuid [pk, default: `gen_random_uuid()`]
+  equipo_id uuid [not null, ref: > equipos.id]
+  actividad_id uuid [ref: > actividades.id]
+  reporte_id uuid [not null, ref: > reportes.id]
+  nombre_original varchar(255) [not null]
+  ruta_storage varchar(1024) [not null, note: 'Ruta de objeto en bucket privado; no almacenar URL pública permanente.']
+  tipo_mime varchar(120)
+  tamano_bytes bigint
+  descripcion text
+  fecha_carga timestamptz [not null, default: `now()`]
+  cargada_por uuid [ref: > usuarios.id]
+  estado_validacion estado_evidencia [not null, default: 'pendiente']
+  validada_por uuid [ref: > usuarios.id]
+  fecha_validacion timestamptz
+  comentario_validacion text
+
+  indexes { (reporte_id, estado_validacion) }
+  Note: 'La UI conserva equipo/reporte y permite adjuntar evidencia a una actividad. actividad_id NULL representa evidencia general del reporte. SQL debe validar coherencia de las referencias.'
+}
+
+Table reporte_historial {
+  id uuid [pk, default: `gen_random_uuid()`]
+  reporte_id uuid [not null, ref: > reportes.id]
+  estado estado_reporte [not null]
+  usuario_nombre varchar(200) [not null]
+  comentario text
+  ocurrido_en timestamptz [not null, default: `now()`]
+
+  indexes { (reporte_id, ocurrido_en) }
+}
+
+Table plantillas_evaluacion {
+  id uuid [pk, default: `gen_random_uuid()`]
+  codigo varchar(60) [not null]
+  version varchar(40) [not null]
+  nombre varchar(160) [not null]
+  es_oficial boolean [not null, default: false]
+  vigente_desde date
+  vigente_hasta date
+  activa boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes { (codigo, version) [unique] }
+  Note: 'La rúbrica demo debe permanecer marcada no oficial. Una nueva evaluación copia los criterios y rangos vigentes como fotografía histórica.'
+}
+
+Table criterios_evaluacion {
+  id uuid [pk, default: `gen_random_uuid()`]
+  plantilla_id uuid [not null, ref: > plantillas_evaluacion.id]
+  codigo varchar(60) [not null]
+  nombre varchar(160) [not null]
+  descripcion text
+  ponderacion numeric(5,2) [not null]
+  orden smallint [not null, default: 0]
+
+  indexes { (plantilla_id, codigo) [unique] }
+}
+
+Table rangos_calificacion {
+  id uuid [pk, default: `gen_random_uuid()`]
+  plantilla_id uuid [not null, ref: > plantillas_evaluacion.id]
+  letra char(1) [not null]
+  minimo numeric(5,2) [not null]
+  maximo numeric(5,2) [not null]
+  etiqueta varchar(100) [not null]
+  descripcion text
+
+  indexes { (plantilla_id, letra) [unique] }
+}
+
+Table evaluaciones {
+  id uuid [pk, default: `gen_random_uuid()`]
+  reporte_id uuid [not null, ref: > reportes.id]
+  equipo_id uuid [not null, ref: > equipos.id]
+  periodo_id uuid [not null, ref: > periodos.id]
+  plantilla_id uuid [ref: > plantillas_evaluacion.id]
+  estado estado_evaluacion [not null, default: 'aprobada']
+  puntaje_total numeric(5,2) [not null]
+  calificacion char(1) [not null]
+  evaluador_nombre varchar(200) [not null]
+  fecha_evaluacion timestamptz [not null, default: `now()`]
+  fecha_publicacion timestamptz
+  observaciones text
+  version_criterios varchar(40) [not null]
+  plantilla_snapshot jsonb [not null, note: 'Fotografía inmutable de criterios, ponderaciones, escala y reglas aplicadas.']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes { (estado, fecha_publicacion) }
+  indexes { (reporte_id, fecha_evaluacion) }
+  Note: 'El frontend permite volver a evaluar un reporte y conserva intentos anteriores. SQL debe limitar a una evaluación publicada por reporte mediante índice único parcial.'
+}
+
+Table evaluacion_detalle {
+  id uuid [pk, default: `gen_random_uuid()`]
+  evaluacion_id uuid [not null, ref: > evaluaciones.id]
+  criterio_id uuid [ref: > criterios_evaluacion.id]
+  codigo_criterio varchar(60) [not null]
+  categoria varchar(160) [not null]
+  ponderacion numeric(5,2) [not null]
+  puntaje numeric(5,2) [not null]
+  comentario text
+
+  indexes { (evaluacion_id, codigo_criterio) [unique] }
+  Note: 'Nombre, código y ponderación se copian para preservar el histórico aunque cambie la plantilla.'
+}
+
+Table notificaciones {
+  id uuid [pk, default: `gen_random_uuid()`]
+  usuario_id uuid [not null, ref: > usuarios.id]
+  titulo varchar(180) [not null]
+  mensaje text [not null]
+  estado estado_notificacion [not null, default: 'pendiente']
+  recurso_tipo varchar(60)
+  recurso_id uuid
+  creada_en timestamptz [not null, default: `now()`]
+  leida_en timestamptz
+}
+
+Table eventos {
+  id uuid [pk, default: `gen_random_uuid()`]
+  nombre varchar(180) [not null]
+  descripcion text
+  lugar varchar(200)
+  inicia_en timestamptz [not null]
+  termina_en timestamptz
+  estado estado_evento [not null, default: 'borrador']
+  creado_por uuid [not null, ref: > usuarios.id]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table auditoria {
+  id uuid [pk, default: `gen_random_uuid()`]
+  usuario_id uuid [ref: > usuarios.id]
+  accion varchar(80) [not null]
+  modulo varchar(80) [not null]
+  registro_id uuid
+  valor_anterior jsonb
+  valor_nuevo jsonb
+  ocurrido_en timestamptz [not null, default: `now()`]
+
+  indexes { (modulo, registro_id, ocurrido_en) }
+}
+
+Table auth.users {
+  id uuid [pk]
+  Note: 'Tabla gestionada por Supabase Auth; mostrada solo para documentar la relación.'
+}

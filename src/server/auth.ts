@@ -1,45 +1,55 @@
 import "server-only";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import type { Sesion } from "@/lib/dominio";
-import { getStore } from "./data/store";
+import type { Rol, Sesion, Usuario } from "@/lib/dominio";
+import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
 
-export const COOKIE_SESION_DEMO = "cdr_sesion_demo";
-const DURACION_SESION_SEGUNDOS = 60 * 60 * 24 * 7;
+interface FilaPerfil {
+  id: string;
+  nombre: string;
+  email: string;
+  rol: Rol;
+  titulo: string;
+  descripcion: string;
+  region_id: string | null;
+  zona_id: string | null;
+  equipo_id: string | null;
+}
 
-/**
- * Sesión de demostración: el identificador del usuario demo se guarda en una
- * cookie httpOnly. No es un mecanismo de autenticación real; se sustituirá por
- * el proveedor de autenticación definitivo.
- */
+function mapearPerfil(fila: FilaPerfil): Usuario {
+  return {
+    id: fila.id,
+    nombre: fila.nombre,
+    email: fila.email,
+    rol: fila.rol,
+    titulo: fila.titulo,
+    descripcion: fila.descripcion,
+    regionId: fila.region_id ?? undefined,
+    zonaId: fila.zona_id ?? undefined,
+    equipoId: fila.equipo_id ?? undefined,
+  };
+}
+
+/** Valida la sesión con Supabase Auth y carga el perfil autorizado desde la BD. */
 export async function obtenerSesion(): Promise<Sesion | null> {
-  const almacen = await cookies();
-  const usuarioId = almacen.get(COOKIE_SESION_DEMO)?.value;
-  if (!usuarioId) return null;
-  const usuario = getStore().usuarios.find((item) => item.id === usuarioId);
-  return usuario ? { usuario } : null;
+  const supabase = await crearClienteSupabaseServidor();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) return null;
+
+  const { data, error } = await supabase
+    .from("usuarios")
+    .select("id,nombre,email,rol,titulo,descripcion,region_id,zona_id,equipo_id")
+    .eq("id", authData.user.id)
+    .eq("activo", true)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return { usuario: mapearPerfil(data as FilaPerfil) };
 }
 
 export async function requerirSesion(): Promise<Sesion> {
   const sesion = await obtenerSesion();
   if (!sesion) redirect("/login");
   return sesion;
-}
-
-export async function establecerSesionDemo(usuarioId: string): Promise<void> {
-  const almacen = await cookies();
-  almacen.set(COOKIE_SESION_DEMO, usuarioId, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: DURACION_SESION_SEGUNDOS,
-    secure: process.env.NODE_ENV === "production",
-  });
-}
-
-export async function eliminarSesionDemo(): Promise<void> {
-  const almacen = await cookies();
-  almacen.delete(COOKIE_SESION_DEMO);
 }

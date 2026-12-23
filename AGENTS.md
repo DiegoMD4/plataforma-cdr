@@ -35,17 +35,18 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript estricto |
 | Estilos | Tailwind CSS 4 |
 | Backend | **No hay backend separado.** Lecturas con *server queries*, escrituras con *Server Actions* |
-| Base de datos | **Pospuesta.** Datos demo en memoria hasta conectar PostgreSQL/Supabase/Prisma/Drizzle |
-| Autenticación | Simulada con cookie httpOnly y selector de perfil demo |
+| Base de datos | Supabase PostgreSQL; esquema y RPC en `schema.sql`/`supabase/*.sql`, diagrama en `database.dbml` |
+| Autenticación | Supabase Auth con email/contraseña, sesión SSR en cookies y perfil/ámbito en `usuarios` |
 | Evaluación | Motor configurable con **rúbrica demo ilustrativa** (`RUBRICA_DEMO`), marcada como tal en la UI |
 | Identidad visual | Azul marino profundo + dorado, superficies neutras, estilo SaaS limpio y mobile-first |
+| Tema | Tema claro/oscuro seleccionable; preferencia local guardada en el navegador |
 | Isotipo y favicon | Escudo azul marino con corona dorada y una “C” blanca, en SVG (`src/app/icon.svg`) |
 | Idioma | Interfaz y dominio en español; términos técnicos del framework en inglés |
 | Zona horaria | `America/Tegucigalpa`, fechas en `es-HN` |
 
-### Fuera de alcance en esta iteración (MVP frontend)
+### Fuera de alcance en esta iteración
 
-Base de datos real, autenticación real, subida real de fotografías, notificaciones, eventos nacionales, auditoría, exportaciones a Excel/PDF y publicación en producción.
+Subida real de fotografías, notificaciones, eventos nacionales, auditoría, exportaciones a Excel/PDF y publicación en producción. Las consultas y mutaciones de los módulos se migran por etapas; los archivos continúan mockeados.
 
 ---
 
@@ -54,6 +55,7 @@ Base de datos real, autenticación real, subida real de fotografías, notificaci
 - Next.js `16.5.x` (App Router, Turbopack), React `19.3.x`, TypeScript `5.x`
 - Tailwind CSS `4.3.x`, ESLint `10.x` (`eslint-config-next`)
 - `zod` para validación de formularios/acciones
+- Supabase JS con `@supabase/ssr` para clientes de navegador, servidor y renovación de sesión en `src/proxy.ts` (versiones fijadas compatibles con Node 20)
 - `lucide-react` para iconografía
 - Gráficas: componentes SVG propios en `src/components/charts` (sin librería externa)
 
@@ -76,7 +78,7 @@ src/
   app/
     layout.tsx                 # layout raíz (fuente, metadata, idioma es)
     page.tsx                   # redirige a /dashboard o /login
-    login/page.tsx             # acceso demo con perfiles
+    login/page.tsx             # acceso Supabase Auth por correo/contraseña
     (app)/
       layout.tsx               # requiere sesión; renderiza AppShell
       dashboard/page.tsx
@@ -106,9 +108,9 @@ src/
     formato.ts                 # fechas es-HN, números, porcentajes, iniciales
   server/
     data/
-      seed.ts                  # generación determinista de datos demo
-      store.ts                 # store en memoria (globalThis) — reemplazable por BD
-    auth.ts                    # sesión demo en cookie (server-only)
+      seed.ts                  # fixture histórico demo (no usado por queries activas)
+      store.ts                 # store demo histórico (no usar en acciones/queries activas)
+    auth.ts                    # sesión Supabase Auth y carga del perfil (server-only)
     authz.ts                   # reglas de alcance y permisos
     queries/                   # funciones de lectura (server-only)
       dashboard.ts, organizacion.ts, equipos.ts, castillistas.ts,
@@ -143,13 +145,15 @@ Reglas de dependencia:
 - **Estilos:** utilidades Tailwind y tokens definidos en `src/app/globals.css` (`navy-*`, `gold-*`, `surface`, etc.). No usar colores hex sueltos en componentes salvo necesidad.
 - **Accesibilidad:** `aria-label` en botones icono, foco visible, contraste suficiente, etiquetas asociadas a inputs.
 - **Fechas:** guardar ISO (`YYYY-MM-DD` o ISO con offset `-06:00`). Formatear siempre con helpers de `src/lib/formato.ts` (`es-HN`, `America/Tegucigalpa`). Nunca usar `new Date("YYYY-MM-DD")` para mostrar (evita desfase por UTC).
+- **Supabase:** claves públicas en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; se admite `NEXT_PUBLIC_SUPABASE_ANON_KEY` legado). Nunca poner `service_role`/secret keys en el navegador ni guardar secretos en el repositorio.
+- **Archivos:** la carga y persistencia de evidencias sigue simulada hasta seleccionar Supabase Storage o Cloudflare R2. No guardar archivos reales en la base de datos.
 - **Sin datos personales reales.** Todos los nombres, teléfonos y correos del seed son ficticios.
 
 ---
 
 ## 5. Datos demo
 
-`src/server/data/seed.ts` genera de forma **determinista** (PRNG con semilla fija) un conjunto representativo:
+`src/server/data/seed.ts` conserva un fixture de demostración histórico, determinista (PRNG con semilla fija), con:
 
 - 5 regiones, 10 zonas, 18 iglesias, 24 equipos CDR y ~260 castillistas con cargos e historial de traslados.
 - Períodos mensuales de enero a diciembre de 2026; diciembre es el período abierto actual (fecha de referencia: 22 de diciembre de 2026).
@@ -162,9 +166,20 @@ Reglas de dependencia:
   - `lider_equipo` — Equipo Nazaret
   - `supervisor_nacional` — consulta nacional y supervisión de evaluaciones
 
-`src/server/data/store.ts` guarda el estado en un singleton de `globalThis`. **Los cambios hechos en el prototipo viven en memoria y se reinician al reiniciar el servidor.** La UI lo indica con el distintivo «Entorno de demostración».
+Las queries y acciones activas ya no cargan ni escriben el store demo. `src/server/data/store.ts` se conserva solo como fixture legado para referencia durante la migración y no debe reintroducirse en rutas activas.
 
-Al conectar la base de datos, sustituir el store por consultas reales manteniendo las firmas de `queries/*` y `actions/*`. Correspondencia orientativa con las tablas del documento maestro: `CDR_REGIONES`, `CDR_ZONAS`, `CDR_IGLESIAS`, `CDR_EQUIPOS`, `CDR_EQUIPO_HISTORIAL`, `CDR_CASTILLISTAS`, `CDR_EQUIPO_MIEMBROS`, `CDR_CARGOS`, `CDR_USUARIOS`, `CDR_ROLES`, `CDR_PERIODOS`, `CDR_CATEGORIAS_ACTIVIDAD`, `CDR_ACTIVIDADES`, `CDR_EVIDENCIAS`, `CDR_REPORTES`, `CDR_REPORTE_HISTORIAL`, `CDR_EVALUACIONES`, `CDR_EVALUACION_DETALLE`, `CDR_NOTIFICACIONES`, `CDR_EVENTOS`, `CDR_AUDITORIA`.
+El esquema de Supabase se documenta en `database.dbml` y `schema.sql`. `supabase/seed.sql` carga períodos, catálogos y la rúbrica demo no oficial. `supabase/rls.sql` habilita lecturas autenticadas filtradas por ámbito. Las mutaciones principales de organización, actividades, reportes y evaluaciones se realizan con RPC transaccionales en `supabase/acciones-organizacion.sql` y `supabase/acciones-reportes.sql`; hay que aplicar esos archivos después de RLS. Las cargas de archivos permanecen simuladas. La autenticación usa Supabase Auth y `usuarios.id` corresponde a `auth.users.id`.
+
+Reglas reflejadas por el frontend actual en `database.dbml`:
+
+- Región → zona → iglesia → equipo; cada nivel inferior tiene un solo padre. Los códigos de región, zona, iglesia y equipo son únicos; el nombre del equipo no se repite dentro de una iglesia (sin distinguir mayúsculas).
+- Un perfil de usuario tiene un rol y un ámbito opcional por región, zona o equipo. Administradores regionales/zonal y líderes deben tener el ámbito que corresponda a su rol; el administrador y supervisor nacional no lo necesitan.
+- El catálogo de cargos contiene líder, sublíder, secretario, tesorero, coordinador, integrante y colaborador. Un castillista conserva sus registros y su historial de membresía; la membresía abierta indica pertenencia actual. En un equipo solo puede haber un líder y un sublíder activos.
+- Solo hay un período abierto a la vez. Cada equipo tiene un solo reporte por período. El reporte requiere al menos una actividad completa para enviarse; actividades, estado y observaciones forman parte del reporte y su historial conserva cada cambio de estado.
+- Cada evidencia pertenece a un reporte y puede vincularse además a una actividad. En producción guarda metadatos y una ruta privada de Storage, no el archivo ni una URL pública.
+- El flujo es `abierto → en_proceso → enviado → en_revision → con_observaciones → reenviado → en_revision → aprobado → cerrado`. Un reporte puede ser evaluado más de una vez tras reenviarse; solo puede tener una evaluación publicada. El puntaje publicado conserva la versión y la fotografía de criterios/rangos aplicada.
+- El perfil del usuario del frontend incluye nombre, correo, rol, título, descripción y ámbito. Acciones y lecturas aplican permisos por ámbito; en Supabase esas reglas también deberán expresarse en políticas RLS y funciones seguras.
+- El acceso usa Supabase Auth con correo/contraseña; el perfil debe existir y estar activo en `usuarios`. Las lecturas de organización, equipos, castillistas, reportes, evaluaciones, dashboard y ranking consultan Supabase. Se persisten creación de estructura, equipos y castillistas; alta de actividades y transiciones de reportes; registro y publicación de evaluaciones. La edición general de equipos/castillistas y la gestión CRUD de evidencias, notificaciones, eventos y auditoría no están implementadas; las cargas de archivos siguen simuladas.
 
 ---
 

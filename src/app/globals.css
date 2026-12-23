@@ -149,3 +149,185 @@
     color: #e11d48;
   }
 }
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0b1220;
+  --color-line: #29364a;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18),
+    0 8px 24px -16px rgba(0, 0, 0, 0.5);
+}
+
+.icono-tema-sol {
+  display: none;
+}
+
+html[data-theme="dark"] .icono-tema-luna {
+  display: none;
+}
+
+html[data-theme="dark"] .icono-tema-sol {
+  display: block;
+}
+
+html[data-theme="dark"] body {
+  color: #e5edf7;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/70 {
+  background-color: #111c2e !important;
+}
+
+html[data-theme="dark"] .bg-navy-50,
+html[data-theme="dark"] .bg-navy-50\/40,
+html[data-theme="dark"] .bg-navy-50\/60,
+html[data-theme="dark"] .bg-navy-50\/70,
+html[data-theme="dark"] .bg-navy-100,
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-50\/40,
+html[data-theme="dark"] .bg-slate-50\/50,
+html[data-theme="dark"] .bg-slate-50\/60,
+html[data-theme="dark"] .bg-slate-50\/70,
+html[data-theme="dark"] .bg-slate-100 {
+  background-color: #172438 !important;
+}
+
+html[data-theme="dark"] .bg-sky-50,
+html[data-theme="dark"] .bg-sky-100 {
+  background-color: #102a3d !important;
+}
+
+html[data-theme="dark"] .bg-amber-50 {
+  background-color: #302719 !important;
+}
+
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-emerald-100 {
+  background-color: #122b25 !important;
+}
+
+html[data-theme="dark"] .bg-rose-50,
+html[data-theme="dark"] .bg-rose-100 {
+  background-color: #321e27 !important;
+}
+
+html[data-theme="dark"] .bg-violet-50,
+html[data-theme="dark"] .bg-violet-100 {
+  background-color: #28213e !important;
+}
+
+html[data-theme="dark"] .bg-teal-50 {
+  background-color: #122e2d !important;
+}
+
+html[data-theme="dark"] .bg-orange-50 {
+  background-color: #332418 !important;
+}
+
+html[data-theme="dark"] .text-navy-950,
+html[data-theme="dark"] .text-navy-900,
+html[data-theme="dark"] .text-navy-800 {
+  color: #e8eef7 !important;
+}
+
+html[data-theme="dark"] .text-navy-700 {
+  color: #b9c9e0 !important;
+}
+
+html[data-theme="dark"] .text-sky-900,
+html[data-theme="dark"] .text-sky-800,
+html[data-theme="dark"] .text-sky-700 {
+  color: #b6e3ff !important;
+}
+
+html[data-theme="dark"] .text-sky-600 {
+  color: #7dd3fc !important;
+}
+
+html[data-theme="dark"] .text-amber-950,
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-700,
+html[data-theme="dark"] .text-amber-600 {
+  color: #fcd28a !important;
+}
+
+html[data-theme="dark"] .text-emerald-950,
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-700,
+html[data-theme="dark"] .text-emerald-600 {
+  color: #a7f3d0 !important;
+}
+
+html[data-theme="dark"] .text-rose-900,
+html[data-theme="dark"] .text-rose-800,
+html[data-theme="dark"] .text-rose-700,
+html[data-theme="dark"] .text-rose-600 {
+  color: #fecdd3 !important;
+}
+
+html[data-theme="dark"] .text-violet-800,
+html[data-theme="dark"] .text-violet-700 {
+  color: #ddd6fe !important;
+}
+
+html[data-theme="dark"] .text-teal-700 {
+  color: #99f6e4 !important;
+}
+
+html[data-theme="dark"] .text-orange-700 {
+  color: #fed7aa !important;
+}
+
+html[data-theme="dark"] .text-slate-800,
+html[data-theme="dark"] .text-slate-700,
+html[data-theme="dark"] .text-slate-600 {
+  color: #c5d0df !important;
+}
+
+html[data-theme="dark"] .text-slate-500,
+html[data-theme="dark"] .text-slate-400 {
+  color: #99a8bc !important;
+}
+
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-100 {
+  border-color: var(--color-line) !important;
+}
+
+html[data-theme="dark"] .border-sky-200 {
+  border-color: #245571 !important;
+}
+
+html[data-theme="dark"] .border-amber-200 {
+  border-color: #665020 !important;
+}
+
+html[data-theme="dark"] .border-emerald-200 {
+  border-color: #245541 !important;
+}
+
+html[data-theme="dark"] .border-rose-200 {
+  border-color: #67313f !important;
+}
+
+html[data-theme="dark"] .border-navy-200 {
+  border-color: #34445d !important;
+}
+
+html[data-theme="dark"] .campo {
+  border-color: #35445b;
+  background-color: #0d1727;
+  color: #e5edf7;
+}
+
+html[data-theme="dark"] .campo:disabled {
+  background-color: #172438;
+  color: #99a8bc;
+}
+
+html[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.85);
+}

@@ -42,7 +42,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              `(function(){try{if(localStorage.getItem("cdr-tema")==="oscuro")document.documentElement.dataset.theme="dark"}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body className="min-h-full bg-canvas text-navy-900">{children}</body>
     </html>
   );

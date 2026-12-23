@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 
 import { Avatar } from "@/components/ui/avatar";
+import { SelectorTema } from "@/components/layout/SelectorTema";
 import { cn } from "@/lib/cn";
 import {
   NOMBRE_APLICACION,
@@ -27,7 +28,7 @@ import {
 } from "@/lib/constantes";
 import type { Usuario } from "@/lib/dominio";
 import { ETIQUETAS_ROL } from "@/lib/etiquetas";
-import { cerrarSesionDemo } from "@/server/actions/auth";
+import { cerrarSesion } from "@/server/actions/auth";
 
 interface ItemNavegacion {
   href: string;
@@ -140,8 +141,8 @@ function ContenidoSidebar({
         <div className="flex items-center gap-2 rounded-xl bg-navy-900/80 px-3 py-2 text-[11px] leading-4 text-navy-300 ring-1 ring-inset ring-navy-800">
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold-300" aria-hidden="true" />
           <span>
-            <span className="font-semibold text-gold-200">Entorno de demostración:</span>{" "}
-            los cambios viven en memoria y se reinician con el servidor.
+            <span className="font-semibold text-gold-200">Datos en Supabase:</span>{" "}
+            los cambios se guardan en la base de datos.
           </span>
         </div>
 
@@ -162,13 +163,13 @@ function ContenidoSidebar({
           </div>
         </div>
 
-        <form action={cerrarSesionDemo}>
+        <form action={cerrarSesion}>
           <button
             type="submit"
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-navy-700 px-3 py-2 text-sm font-semibold text-navy-100 transition-colors hover:border-rose-400/50 hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            Cerrar sesión demo
+            Cerrar sesión
           </button>
         </form>
       </div>
@@ -255,8 +256,10 @@ export function AppShell({ usuario, alcance, children }: AppShellProps) {
 
           <span className="hidden items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 text-[11px] font-semibold text-gold-800 ring-1 ring-inset ring-gold-600/25 sm:inline-flex">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Entorno de demostración
+            Supabase conectado
           </span>
+
+          <SelectorTema />
 
           <div className="flex items-center gap-2 border-l border-line pl-3">
             <Avatar nombre={usuario.nombre} tamano="sm" />

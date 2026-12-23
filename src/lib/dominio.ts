@@ -121,7 +121,8 @@ export type EstadoValidacion = "pendiente" | "validada" | "rechazada";
 
 export interface Evidencia {
   id: string;
-  actividadId: string;
+  /** Null/undefined mientras la evidencia se mantiene simulada o se adjunta al reporte general. */
+  actividadId?: string;
   equipoId: string;
   nombreArchivo: string;
   descripcion: string;
