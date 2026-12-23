@@ -13,6 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://plataforma-cdr.vercel.app"),
   title: {
     default: "CDR Connect · Plataforma Nacional Castillo del Rey Honduras",
     template: "%s · CDR Connect",
