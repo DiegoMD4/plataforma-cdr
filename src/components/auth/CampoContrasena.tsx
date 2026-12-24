@@ -3,16 +3,20 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-export function CampoContrasena() {
+export function CampoContrasena({
+  id = "password",
+  name = "password",
+  autoComplete = "current-password",
+}: { id?: string; name?: string; autoComplete?: string }) {
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="relative">
       <input
-        id="password"
-        name="password"
+        id={id}
+        name={name}
         type={visible ? "text" : "password"}
-        autoComplete="current-password"
+        autoComplete={autoComplete}
         required
         maxLength={256}
         className="campo pr-12"

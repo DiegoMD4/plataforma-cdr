@@ -76,10 +76,10 @@ Table usuarios {
   // Perfil de aplicación 1:1 con auth.users de Supabase; no guardar contraseñas aquí.
   id uuid [pk, ref: - auth.users.id]
   nombre varchar(200) [not null]
-  email varchar(254) [not null, unique]
-  rol rol_usuario [not null]
-  titulo varchar(120) [not null]
-  descripcion text [not null]
+  email varchar(254) [not null]
+  rol rol_usuario
+  titulo varchar(120) [not null, default: 'Pendiente de asignación']
+  descripcion text [not null, default: '']
   region_id uuid [ref: > regiones.id]
   zona_id uuid [ref: > zonas.id]
   equipo_id uuid [ref: > equipos.id]
@@ -92,6 +92,7 @@ Table usuarios {
     (rol, zona_id)
     (rol, equipo_id)
   }
+  Note: 'Una cuenta nueva se crea inactiva y sin rol; el administrador nacional asigna rol y ámbito antes de activarla. El correo solo debe ser único entre perfiles activos; una identidad Auth anterior inactiva conserva su perfil y se desvincula del correo al reutilizarlo.'
 }
 
 Table cargos {

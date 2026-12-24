@@ -9,6 +9,21 @@
 7. Run `seed.sql` to add catalogs, the illustrative non-official rubric, and the current open period plus the last eleven closed periods.
 8. Sign in at `/login` using the created account, then use **Estructura → Configurar jerarquía** to create regions, zones and churches.
 
+## Public registration
+
+1. Apply `registro-usuarios.sql` to an existing database (new databases get the same changes from `schema.sql`).
+2. Set `SUPABASE_SECRET_KEY` on the server only (or the legacy `SUPABASE_SERVICE_ROLE_KEY`). Never prefix it with `NEXT_PUBLIC_` or expose it in client code.
+3. New registrations at `/registro` create an inactive profile without a role. A national administrator must assign its role and matching scope, then activate it before sign-in is allowed.
+4. If an inactive profile already used the requested email, registration keeps that profile for history and changes only the old Supabase Auth identity's email to an `.invalid` address. It does not reactivate that account. A new Auth identity and pending profile are created for the submitted email.
+5. Supabase Auth stores the password hash; the application never writes the password to `usuarios`.
+
+## Password recovery
+
+1. Set `NEXT_PUBLIC_SITE_URL` to the app's origin (for local development, `http://localhost:3000`).
+2. In Supabase Authentication → URL Configuration, add `<site-origin>/auth/callback` to **Redirect URLs** and set the Site URL to the same app origin.
+3. Configure an SMTP provider in Supabase Auth for reliable delivery. The app uses `/recuperar-contrasena`, `/auth/callback`, and `/restablecer-contrasena`.
+4. The recovery request always shows a generic response. The email link creates a short-lived Supabase session, and the user must confirm the new password before it is saved.
+
 `schema.sql` is the base schema and was run separately. `database.dbml` is only for diagramming and must not be executed as SQL.
 
 The `.env.local` values stay local and must never be committed. File uploads remain mocked pending the Storage vs R2 decision.

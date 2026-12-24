@@ -37,6 +37,8 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Backend | **No hay backend separado.** Lecturas con *server queries*, escrituras con *Server Actions* |
 | Base de datos | Supabase PostgreSQL; esquema y RPC en `schema.sql`/`supabase/*.sql`, diagrama en `database.dbml` |
 | Autenticación | Supabase Auth con email/contraseña, sesión SSR en cookies y perfil/ámbito en `usuarios` |
+| Registro | Alta pública crea perfil inactivo sin rol; el administrador nacional asigna rol/ámbito y activa. Una identidad Auth de perfil inactivo libera su correo cambiándolo a una dirección `.invalid`; el perfil histórico permanece. |
+| Recuperación de contraseña | Supabase Auth envía el enlace por correo a `/auth/callback`; el cambio requiere sesión temporal de recuperación y confirmación de la contraseña nueva. `NEXT_PUBLIC_SITE_URL` define el origen de retorno. |
 | Evaluación | Motor configurable con **rúbrica demo ilustrativa** (`RUBRICA_DEMO`), marcada como tal en la UI |
 | Identidad visual | Azul marino profundo + dorado, superficies neutras, estilo SaaS limpio y mobile-first |
 | Tema | Tema claro/oscuro seleccionable; preferencia local guardada en el navegador |
@@ -146,6 +148,8 @@ Reglas de dependencia:
 - **Accesibilidad:** `aria-label` en botones icono, foco visible, contraste suficiente, etiquetas asociadas a inputs.
 - **Fechas:** guardar ISO (`YYYY-MM-DD` o ISO con offset `-06:00`). Formatear siempre con helpers de `src/lib/formato.ts` (`es-HN`, `America/Tegucigalpa`). Nunca usar `new Date("YYYY-MM-DD")` para mostrar (evita desfase por UTC).
 - **Supabase:** claves públicas en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; se admite `NEXT_PUBLIC_SUPABASE_ANON_KEY` legado). Nunca poner `service_role`/secret keys en el navegador ni guardar secretos en el repositorio.
+- El registro público usa `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY` legado) solo en servidor para crear la identidad Auth y conservar perfiles inactivos al liberar un correo. Nunca exponerla al cliente.
+- Los enlaces de recuperación usan `NEXT_PUBLIC_SITE_URL` y requieren permitir `/auth/callback` en Supabase Auth → URL Configuration.
 - **Archivos:** la carga y persistencia de evidencias sigue simulada hasta seleccionar Supabase Storage o Cloudflare R2. No guardar archivos reales en la base de datos.
 - **Sin datos personales reales.** Todos los nombres, teléfonos y correos del seed son ficticios.
 
@@ -180,6 +184,7 @@ Reglas reflejadas por el frontend actual en `database.dbml`:
 - El flujo es `abierto → en_proceso → enviado → en_revision → con_observaciones → reenviado → en_revision → aprobado → cerrado`. Un reporte puede ser evaluado más de una vez tras reenviarse; solo puede tener una evaluación publicada. El puntaje publicado conserva la versión y la fotografía de criterios/rangos aplicada.
 - El perfil del usuario del frontend incluye nombre, correo, rol, título, descripción y ámbito. Acciones y lecturas aplican permisos por ámbito; en Supabase esas reglas también deberán expresarse en políticas RLS y funciones seguras.
 - El acceso usa Supabase Auth con correo/contraseña; el perfil debe existir y estar activo en `usuarios`. Las lecturas de organización, equipos, castillistas, reportes, evaluaciones, dashboard y ranking consultan Supabase. Se persisten creación de estructura, equipos y castillistas; alta de actividades y transiciones de reportes; registro y publicación de evaluaciones. La edición general de equipos/castillistas y la gestión CRUD de evidencias, notificaciones, eventos y auditoría no están implementadas; las cargas de archivos siguen simuladas.
+- El registro crea perfiles `usuarios` inactivos con `rol` nulo y sin ámbito. El correo es único entre perfiles activos; para permitir reutilizar el correo de un perfil inactivo, se conserva su registro de aplicación y se desvincula el correo de su identidad Supabase Auth.
 
 ---
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { Castle, ClipboardCheck, FileText, Network, ShieldCheck, Trophy } from "lucide-react";
 
 import { ActionForm } from "@/components/ui/action-form";
@@ -21,7 +22,8 @@ const DESTACADOS = [
   { Icono: Trophy, titulo: "Ranking", texto: "Consulta resultados publicados por período." },
 ];
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ restablecida?: string }> }) {
+  const parametros = await searchParams;
   const sesion = await obtenerSesion();
   if (sesion) redirect("/dashboard");
 
@@ -73,6 +75,11 @@ export default async function LoginPage() {
             <p className="mt-2 text-sm text-slate-600">Usa el correo y la contraseña asociados a tu cuenta CDR.</p>
           </div>
           <Card className="p-5 sm:p-7">
+            {parametros.restablecida === "1" ? (
+              <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
+                Contraseña actualizada. Ya puedes iniciar sesión.
+              </p>
+            ) : null}
             <ActionForm
               accion={iniciarSesion}
               textoEnviar="Ingresar"
@@ -90,8 +97,11 @@ export default async function LoginPage() {
               </div>
             </ActionForm>
           </Card>
+          <p className="mt-4 text-center text-xs text-slate-500">
+            <Link href="/recuperar-contrasena" className="font-semibold text-navy-800 underline underline-offset-4">¿Olvidaste tu contraseña?</Link>
+          </p>
           <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">
-            Si todavía no tienes una cuenta, solicita acceso al administrador nacional.
+            ¿Todavía no tienes cuenta? <Link href="/registro" className="font-semibold text-navy-800 underline underline-offset-4">Regístrate aquí</Link>. El administrador nacional asignará tu rol y ámbito.
           </p>
         </div>
       </section>

@@ -152,22 +152,27 @@ create table if not exists public.usuarios (
   id uuid primary key references auth.users(id) on delete cascade,
   nombre varchar(200) not null,
   email varchar(254) not null,
-  rol public.rol_usuario not null,
-  titulo varchar(120) not null,
-  descripcion text not null,
+  rol public.rol_usuario,
+  titulo varchar(120) not null default 'Pendiente de asignación',
+  descripcion text not null default '',
   region_id uuid references public.regiones(id) on delete restrict,
   zona_id uuid references public.zonas(id) on delete restrict,
   equipo_id uuid references public.equipos(id) on delete restrict,
   activo boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
+  constraint usuario_activo_requiere_rol check (not activo or rol is not null),
   constraint usuario_ambito_por_rol check (
+    (rol is null and region_id is null and zona_id is null and equipo_id is null) or
     (rol = 'admin_regional' and region_id is not null and zona_id is null and equipo_id is null) or
     (rol = 'admin_zonal' and region_id is null and zona_id is not null and equipo_id is null) or
     (rol = 'lider_equipo' and region_id is null and zona_id is null and equipo_id is not null) or
     (rol in ('admin_nacional', 'supervisor_nacional') and region_id is null and zona_id is null and equipo_id is null)
   )
 );
+
+create unique index if not exists usuarios_email_activo_uidx
+  on public.usuarios (lower(email)) where activo = true;
 
 create index if not exists usuarios_region_rol_idx on public.usuarios (region_id, rol);
 create index if not exists usuarios_zona_rol_idx on public.usuarios (zona_id, rol);

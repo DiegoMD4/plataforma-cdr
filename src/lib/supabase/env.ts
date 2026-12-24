@@ -16,3 +16,13 @@ export function configuracionSupabase(): {
 
   return { url, clavePublica };
 }
+
+/** Clave privilegiada disponible solo en código de servidor. */
+export function configuracionSupabaseAdmin(): { url: string; claveAdmin: string } {
+  const { url } = configuracionSupabase();
+  const claveAdmin = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!claveAdmin) {
+    throw new Error("Falta configurar SUPABASE_SECRET_KEY en el servidor para administrar identidades de Auth.");
+  }
+  return { url, claveAdmin };
+}
