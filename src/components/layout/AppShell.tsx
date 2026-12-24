@@ -117,7 +117,7 @@ function ContenidoSidebar({
                   className={cn(
                     "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     activo
-                      ? "nav-link-active bg-navy-800 text-white shadow-[inset_3px_0_0_0_var(--color-gold-400)]"
+                      ? "bg-navy-800 text-white shadow-[inset_3px_0_0_0_var(--color-gold-400)]"
                       : "text-navy-200 hover:bg-navy-900 hover:text-white",
                   )}
                 >
@@ -130,7 +130,7 @@ function ContenidoSidebar({
                     )}
                     aria-hidden="true"
                   />
-                  <span className="relative z-10">{etiqueta}</span>
+                  <span className={cn("relative z-10", activo && "nav-link-active-label")}>{etiqueta}</span>
                 </Link>
               </li>
             );

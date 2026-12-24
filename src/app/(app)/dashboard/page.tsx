@@ -18,7 +18,6 @@ import {
 import { BarrasHorizontales } from "@/components/charts/barras-horizontales";
 import { GraficaDona } from "@/components/charts/dona";
 import { GraficaTendencia } from "@/components/charts/tendencia";
-import { Aviso, AvisoRubricaDemo } from "@/components/ui/aviso";
 import { CalificacionBadge, EstadoReporteBadge } from "@/components/ui/badge";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -27,10 +26,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
-import { COLORES_CALIFICACION, HOY_DEMO } from "@/lib/constantes";
+import { COLORES_CALIFICACION } from "@/lib/constantes";
 import type { EstadoReporte } from "@/lib/dominio";
 import { ETIQUETAS_CALIFICACION, ETIQUETAS_ESTADO_REPORTE, GUIA_ESTADO_REPORTE } from "@/lib/etiquetas";
-import { formatearFecha, formatearFechaLarga, formatearNumero, primerNombre } from "@/lib/formato";
+import { formatearFecha, formatearNumero, primerNombre } from "@/lib/formato";
 import { requerirSesion } from "@/server/auth";
 import { puedeCrearEquipos } from "@/server/authz";
 import { obtenerDashboard } from "@/server/queries/dashboard";
@@ -477,17 +476,6 @@ export default async function DashboardPage() {
         </Card>
       </section>
 
-      <AvisoRubricaDemo />
-
-      <Aviso
-        tono="info"
-        titulo="Datos de demostración"
-        icono={<Sparkles className="h-5 w-5" />}
-      >
-        Fecha de referencia del prototipo: {formatearFechaLarga(HOY_DEMO)}. Los datos
-        son ficticios y los cambios realizados viven en memoria hasta reiniciar el
-        servidor.
-      </Aviso>
     </div>
   );
 }

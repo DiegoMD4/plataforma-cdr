@@ -160,15 +160,15 @@ export default async function EquipoDetallePage({
         />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
+      <section className="grid gap-6 xl:grid-cols-3">
+        <Card className="xl:col-span-1">
           <CardHeader
             titulo="Información del equipo"
             descripcion="Datos generales y responsables actuales."
             icono={<Building2 className="h-5 w-5" />}
           />
           <CardBody>
-            <DetailList className="grid-cols-1!">
+            <DetailList className="detail-list-single">
               <DetailItem etiqueta="Código">
                 <span className="font-semibold">{equipo.codigo}</span>
               </DetailItem>
@@ -225,7 +225,7 @@ export default async function EquipoDetallePage({
           </CardBody>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-2">
           <CardHeader
             titulo="Integrantes activos"
             descripcion={`${formatearNumero(miembros.length)} ${
@@ -247,7 +247,7 @@ export default async function EquipoDetallePage({
               <Table>
                 <thead>
                   <tr className="border-b border-line">
-                    <Th>Castillista</Th>
+                    <Th className="min-w-52">Castillista</Th>
                     <Th>Cargo</Th>
                     <Th>Estado</Th>
                     <Th>Teléfono</Th>
@@ -257,7 +257,7 @@ export default async function EquipoDetallePage({
                 <tbody className="divide-y divide-line">
                   {miembros.map(({ miembro, castillista }) => (
                     <tr key={miembro.id} className="hover:bg-navy-50/40">
-                      <Td>
+                      <Td className="min-w-52">
                         <div className="flex items-center gap-2.5">
                           <Avatar
                             nombre={nombreCompleto(castillista)}

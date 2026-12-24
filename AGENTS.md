@@ -46,6 +46,9 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Idioma | Interfaz y dominio en español; términos técnicos del framework en inglés |
 | Zona horaria | `America/Tegucigalpa`, fechas en `es-HN` |
 | Indicadores de conexión | No mostrar avisos de conexión a Supabase en navegación ni etiquetas de seguridad redundantes en el acceso |
+| Avisos del dashboard | No mostrar banners persistentes de demostración o rúbrica en el dashboard |
+| Detalle de equipo | Mantener la información y la tabla de integrantes apiladas hasta el breakpoint `xl` para evitar columnas angostas junto a la barra lateral |
+| Datos del equipo | La lista de información general usa una sola columna; la columna del nombre en la tabla de integrantes conserva ancho suficiente para texto legible |
 
 ### Fuera de alcance en esta iteración
 
@@ -146,8 +149,10 @@ Reglas de dependencia:
 - **Formularios:** `useActionState` + componente cliente `ActionForm` para errores y estado pendiente. Los filtros de listados usan formularios GET con `searchParams`.
 - **Next 16:** `params` y `searchParams` son `Promise`; `cookies()` es asíncrono. `redirect`/`notFound` de `next/navigation`.
 - **Estilos:** utilidades Tailwind y tokens definidos en `src/app/globals.css` (`navy-*`, `gold-*`, `surface`, etc.). No usar colores hex sueltos en componentes salvo necesidad.
-- **Navegación:** el enlace activo del menú lateral lleva un resplandor horizontal dorado suave, centrado verticalmente detrás del contenido.
+- **Navegación:** la palabra del enlace activo del menú lateral usa texto dorado y un resplandor horizontal centrado, limitado al ancho de esa palabra.
 - **Tema oscuro:** las clases CSS propias de formularios (`campo-etiqueta`, `campo-ayuda`, etc.) deben definir colores legibles para ambos temas en `src/app/globals.css`.
+- **Hover en tema oscuro:** los estados hover de utilidades de fondo y texto deben tener reglas oscuras explícitas en `src/app/globals.css` para conservar contraste.
+- **Botones:** las variantes compartidas deben tener estilos explícitos de tema oscuro; el botón principal debe diferenciarse claramente de la superficie que lo contiene.
 - **Accesibilidad:** `aria-label` en botones icono, foco visible, contraste suficiente, etiquetas asociadas a inputs.
 - **Fechas:** guardar ISO (`YYYY-MM-DD` o ISO con offset `-06:00`). Formatear siempre con helpers de `src/lib/formato.ts` (`es-HN`, `America/Tegucigalpa`). Nunca usar `new Date("YYYY-MM-DD")` para mostrar (evita desfase por UTC).
 - **Supabase:** claves públicas en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; se admite `NEXT_PUBLIC_SUPABASE_ANON_KEY` legado). Nunca poner `service_role`/secret keys en el navegador ni guardar secretos en el repositorio.
