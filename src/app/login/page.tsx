@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Castle, ClipboardCheck, FileText, Network, ShieldCheck, Trophy } from "lucide-react";
+import { ClipboardCheck, FileText, Network, Trophy } from "lucide-react";
 
 import { ActionForm } from "@/components/ui/action-form";
 import { CampoContrasena } from "@/components/auth/CampoContrasena";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { NOMBRE_APLICACION, SUBTITULO_APLICACION } from "@/lib/constantes";
 import { iniciarSesion } from "@/server/actions/auth";
@@ -33,9 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold-400/10 blur-3xl" aria-hidden="true" />
         <div className="relative">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gold-400 text-navy-950">
-              <Castle className="h-7 w-7" aria-hidden="true" />
-            </span>
+            <Image src="/icon.svg" alt="" aria-hidden="true" width={48} height={48} className="h-12 w-12 rounded-2xl" />
             <div>
               <p className="text-base font-semibold text-white">{NOMBRE_APLICACION}</p>
               <p className="text-xs text-navy-300">{SUBTITULO_APLICACION}</p>
@@ -61,17 +59,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </ul>
           </div>
         </div>
-        <div className="relative mt-10 flex items-start gap-2 rounded-xl bg-navy-900/80 p-3 text-[11px] leading-relaxed text-navy-300">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-300" aria-hidden="true" />
-          <p>Acceso con Supabase Auth. Solo los usuarios con un perfil CDR activo pueden entrar.</p>
-        </div>
       </section>
 
       <section className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
         <div className="w-full max-w-md">
           <div className="mb-6">
-            <Badge tono="gold" punto>Acceso seguro</Badge>
-            <h2 className="mt-4 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Inicia sesión</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Inicia sesión</h2>
             <p className="mt-2 text-sm text-slate-600">Usa el correo y la contraseña asociados a tu cuenta CDR.</p>
           </div>
           <Card className="p-5 sm:p-7">

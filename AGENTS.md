@@ -42,9 +42,10 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Evaluación | Motor configurable con **rúbrica demo ilustrativa** (`RUBRICA_DEMO`), marcada como tal en la UI |
 | Identidad visual | Azul marino profundo + dorado, superficies neutras, estilo SaaS limpio y mobile-first |
 | Tema | Tema claro/oscuro seleccionable; preferencia local guardada en el navegador |
-| Isotipo y favicon | Escudo azul marino con corona dorada y una “C” blanca, en SVG (`src/app/icon.svg`) |
+| Isotipo y favicon | Usar el mismo SVG (`src/app/icon.svg`) como favicon e isotipo en login y navegación autenticada |
 | Idioma | Interfaz y dominio en español; términos técnicos del framework en inglés |
 | Zona horaria | `America/Tegucigalpa`, fechas en `es-HN` |
+| Indicadores de conexión | No mostrar avisos de conexión a Supabase en navegación ni etiquetas de seguridad redundantes en el acceso |
 
 ### Fuera de alcance en esta iteración
 
@@ -145,6 +146,8 @@ Reglas de dependencia:
 - **Formularios:** `useActionState` + componente cliente `ActionForm` para errores y estado pendiente. Los filtros de listados usan formularios GET con `searchParams`.
 - **Next 16:** `params` y `searchParams` son `Promise`; `cookies()` es asíncrono. `redirect`/`notFound` de `next/navigation`.
 - **Estilos:** utilidades Tailwind y tokens definidos en `src/app/globals.css` (`navy-*`, `gold-*`, `surface`, etc.). No usar colores hex sueltos en componentes salvo necesidad.
+- **Navegación:** el enlace activo del menú lateral lleva un resplandor horizontal dorado suave, centrado verticalmente detrás del contenido.
+- **Tema oscuro:** las clases CSS propias de formularios (`campo-etiqueta`, `campo-ayuda`, etc.) deben definir colores legibles para ambos temas en `src/app/globals.css`.
 - **Accesibilidad:** `aria-label` en botones icono, foco visible, contraste suficiente, etiquetas asociadas a inputs.
 - **Fechas:** guardar ISO (`YYYY-MM-DD` o ISO con offset `-06:00`). Formatear siempre con helpers de `src/lib/formato.ts` (`es-HN`, `America/Tegucigalpa`). Nunca usar `new Date("YYYY-MM-DD")` para mostrar (evita desfase por UTC).
 - **Supabase:** claves públicas en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; se admite `NEXT_PUBLIC_SUPABASE_ANON_KEY` legado). Nunca poner `service_role`/secret keys en el navegador ni guardar secretos en el repositorio.

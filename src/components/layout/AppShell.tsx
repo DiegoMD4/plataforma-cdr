@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Castle,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -12,7 +12,6 @@ import {
   Menu,
   Network,
   Shield,
-  Sparkles,
   Trophy,
   Users,
   X,
@@ -73,12 +72,14 @@ function ContenidoSidebar({
           onClick={onNavegar}
           className="flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
         >
-          <span
+          <Image
+            src="/icon.svg"
+            alt=""
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gold-400 text-navy-950 shadow-[0_8px_20px_-8px_rgba(217,171,56,0.7)]"
-          >
-            <Castle className="h-6 w-6" />
-          </span>
+            width={44}
+            height={44}
+            className="h-11 w-11 shrink-0 rounded-xl shadow-[0_8px_20px_-8px_rgba(217,171,56,0.35)]"
+          />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold tracking-tight text-white">
               {NOMBRE_APLICACION}
@@ -116,20 +117,20 @@ function ContenidoSidebar({
                   className={cn(
                     "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     activo
-                      ? "bg-navy-800 text-white shadow-[inset_3px_0_0_0_var(--color-gold-400)]"
+                      ? "nav-link-active bg-navy-800 text-white shadow-[inset_3px_0_0_0_var(--color-gold-400)]"
                       : "text-navy-200 hover:bg-navy-900 hover:text-white",
                   )}
                 >
                   <Icono
                     className={cn(
-                      "h-[18px] w-[18px] shrink-0",
+                      "relative z-10 h-[18px] w-[18px] shrink-0",
                       activo
                         ? "text-gold-300"
                         : "text-navy-400 group-hover:text-gold-300",
                     )}
                     aria-hidden="true"
                   />
-                  {etiqueta}
+                  <span className="relative z-10">{etiqueta}</span>
                 </Link>
               </li>
             );
@@ -138,14 +139,6 @@ function ContenidoSidebar({
       </nav>
 
       <div className="mt-auto space-y-3 border-t border-navy-800 p-4">
-        <div className="flex items-center gap-2 rounded-xl bg-navy-900/80 px-3 py-2 text-[11px] leading-4 text-navy-300 ring-1 ring-inset ring-navy-800">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-gold-300" aria-hidden="true" />
-          <span>
-            <span className="font-semibold text-gold-200">Datos en Supabase:</span>{" "}
-            los cambios se guardan en la base de datos.
-          </span>
-        </div>
-
         <div className="flex items-center gap-3 rounded-xl bg-navy-900 p-3 ring-1 ring-inset ring-navy-800">
           <Avatar
             nombre={usuario.nombre}
@@ -253,11 +246,6 @@ export function AppShell({ usuario, alcance, children }: AppShellProps) {
               {alcance} · CDR Connect
             </p>
           </div>
-
-          <span className="hidden items-center gap-1.5 rounded-full bg-gold-100 px-2.5 py-1 text-[11px] font-semibold text-gold-800 ring-1 ring-inset ring-gold-600/25 sm:inline-flex">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            Supabase conectado
-          </span>
 
           <SelectorTema />
 
