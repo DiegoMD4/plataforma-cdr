@@ -107,12 +107,12 @@ export async function registrarse(
   if (perfilesActivos?.length) return { ok: false, message: "Ya existe una cuenta activa con ese correo." };
 
   const { data: perfilPendiente, error: errorPendiente } = await admin
-    .from("usuarios").select("id").ilike("email", email).eq("activo", false).is("rol", null).limit(1).maybeSingle();
+    .from("usuarios").select("id").ilike("email", email).eq("activo", false).eq("eliminado_logico", false).is("rol", null).limit(1).maybeSingle();
   if (errorPendiente) return { ok: false, message: "No se pudo validar el correo. Intenta de nuevo." };
   if (perfilPendiente) return { ok: false, message: "Ya existe una solicitud pendiente con ese correo." };
 
   const { data: perfilInactivo, error: errorInactivo } = await admin
-    .from("usuarios").select("id").ilike("email", email).eq("activo", false).not("rol", "is", null).limit(1).maybeSingle();
+    .from("usuarios").select("id").ilike("email", email).eq("activo", false).eq("eliminado_logico", true).limit(1).maybeSingle();
   if (errorInactivo) return { ok: false, message: "No se pudo validar el correo. Intenta de nuevo." };
 
   let correoAuthAnterior: string | undefined;
@@ -138,6 +138,18 @@ export async function registrarse(
       await admin.auth.admin.updateUserById(perfilInactivo.id, { email: correoAuthAnterior, email_confirm: true });
     }
     const correoDuplicado = registroDuplicadoOculto || /already|registered|exists|duplicate/i.test(errorAuth?.message ?? "");
+    if (errorAuth) {
+      console.error("[registro] Supabase Auth rechazó el alta", {
+        code: errorAuth.code,
+        status: errorAuth.status,
+      });
+    }
+    if (/rate.?limit|over_email_send_rate_limit/i.test(`${errorAuth?.code ?? ""} ${errorAuth?.message ?? ""}`)) {
+      return { ok: false, message: "Supabase limitó temporalmente los correos de registro. Intenta más tarde." };
+    }
+    if (/confirmation|email.*send|send.*email|smtp|mailer/i.test(errorAuth?.message ?? "")) {
+      return { ok: false, message: "No se pudo enviar el correo de verificación. Revisa la configuración SMTP de Supabase e intenta de nuevo." };
+    }
     return { ok: false, message: correoDuplicado ? "Ya existe una cuenta registrada con ese correo." : "No se pudo crear la cuenta. Verifica el correo e intenta de nuevo." };
   }
 
@@ -149,6 +161,7 @@ export async function registrarse(
     titulo: "Pendiente de asignación",
     descripcion: "Cuenta nueva pendiente de revisión y asignación por un administrador nacional.",
     activo: false,
+    eliminado_logico: false,
   });
   if (errorInsertar) {
     await admin.auth.admin.deleteUser(nuevoAuth.user.id);

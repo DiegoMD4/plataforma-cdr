@@ -17,6 +17,10 @@
 4. If an inactive profile already used the requested email, registration keeps that profile for history and changes only the old Supabase Auth identity's email to an `.invalid` address. It does not reactivate that account. A new Auth identity and pending profile are created for the submitted email.
 5. Supabase Auth stores the password hash; the application never writes the password to `usuarios`.
 
+## User administration
+
+Apply `gestion-usuarios.sql` after `registro-usuarios.sql` on an existing database. The **Usuarios** module is available only to `admin_nacional`. It assigns role and scope, activates accounts, marks accounts as logically deleted, and offers permanent deletion only after that mark. Logical deletion can be reversed before physical deletion. If the old email has already been reused, reactivation is rejected because Supabase Auth cannot attach it to two identities. Existing inactive profiles with an assigned role are migrated as logically deleted; pending profiles without a role remain pending. Permanent deletion removes the Supabase Auth identity and its `usuarios` profile; notification rows cascade, while event and audit history remain with the user reference set to null.
+
 ## Password recovery
 
 1. Set `NEXT_PUBLIC_SITE_URL` to the app's origin (for local development, `http://localhost:3000`).

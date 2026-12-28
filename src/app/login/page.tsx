@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { ClipboardCheck, FileText, Network, Trophy } from "lucide-react";
 
 import { ActionForm } from "@/components/ui/action-form";
 import { CampoContrasena } from "@/components/auth/CampoContrasena";
@@ -15,12 +14,8 @@ export const metadata: Metadata = {
   title: "Iniciar sesión",
 };
 
-const DESTACADOS = [
-  { Icono: Network, titulo: "Estructura organizativa", texto: "Regiones, zonas, iglesias, equipos y castillistas." },
-  { Icono: FileText, titulo: "Reportes mensuales", texto: "Actividades, revisión, observaciones y seguimiento." },
-  { Icono: ClipboardCheck, titulo: "Evaluación versionada", texto: "Cada resultado conserva los criterios aplicados." },
-  { Icono: Trophy, titulo: "Ranking", texto: "Consulta resultados publicados por período." },
-];
+const ENLACE_CUENTA =
+  "inline-flex min-h-11 items-center justify-center px-1 font-semibold text-navy-800 underline underline-offset-4 transition-colors hover:text-navy-600 sm:min-h-0 sm:px-0";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ restablecida?: string }> }) {
   const parametros = await searchParams;
@@ -28,44 +23,29 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (sesion) redirect("/dashboard");
 
   return (
-    <main className="flex min-h-screen flex-col bg-canvas lg:flex-row">
-      <section className="relative flex flex-col justify-between overflow-hidden bg-navy-950 px-6 py-8 text-navy-100 sm:px-10 lg:w-[44%] lg:px-12 lg:py-12">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold-400/10 blur-3xl" aria-hidden="true" />
-        <div className="relative">
-          <div className="flex items-center gap-3">
-            <Image src="/icon.svg" alt="" aria-hidden="true" width={48} height={48} className="h-12 w-12 rounded-2xl" />
-            <div>
-              <p className="text-base font-semibold text-white">{NOMBRE_APLICACION}</p>
-              <p className="text-xs text-navy-300">{SUBTITULO_APLICACION}</p>
-            </div>
+    <main className="flex min-h-screen min-h-dvh flex-col bg-canvas lg:flex-row">
+      <section className="flex flex-col border-b border-white/10 bg-navy-950 px-6 py-6 text-navy-100 sm:px-10 sm:py-8 lg:w-[44%] lg:border-b-0 lg:border-r lg:px-12 lg:py-12">
+        <div className="flex items-center gap-3">
+          <Image src="/icon.svg" alt="" aria-hidden="true" width={48} height={48} className="h-11 w-11 shrink-0 sm:h-12 sm:w-12" />
+          <div className="min-w-0">
+            <p className="text-base font-semibold leading-tight text-white">{NOMBRE_APLICACION}</p>
+            <p className="mt-0.5 text-xs leading-snug text-navy-300">{SUBTITULO_APLICACION}</p>
           </div>
-          <div className="mt-12 max-w-lg">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-300">Plataforma nacional de gestión</p>
-            <h1 className="mt-3 text-3xl font-semibold leading-tight tracking-tight text-white xl:text-4xl">
-              Gestión, seguimiento y evaluación de los equipos CDR de Honduras.
-            </h1>
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              {DESTACADOS.map(({ Icono, titulo, texto }) => (
-                <li key={titulo} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-800 text-gold-300">
-                    <Icono className="h-[18px] w-[18px]" aria-hidden="true" />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold text-white">{titulo}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-navy-300">{texto}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        </div>
+        <div className="mt-7 flex flex-1 items-center sm:mt-9 lg:mt-0">
+          <p className="max-w-2xl text-[1.375rem] font-semibold leading-[1.22] tracking-tight text-white sm:text-3xl lg:text-[clamp(2.5rem,5.2vw,3.5rem)] lg:leading-[1.08]">
+            Gestión, seguimiento y evaluación de los equipos CDR de Honduras.
+          </p>
         </div>
       </section>
 
-      <section className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
+      <section className="flex flex-1 items-start justify-center px-5 pb-10 pt-7 sm:items-center sm:px-8 sm:py-10 lg:px-12">
         <div className="w-full max-w-md">
-          <div className="mb-6">
-            <h2 className="text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Inicia sesión</h2>
-            <p className="mt-2 text-sm text-slate-600">Usa el correo y la contraseña asociados a tu cuenta CDR.</p>
+          <div className="mb-5 sm:mb-6">
+            <h1 className="text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Inicia sesión</h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-600 sm:mt-2">
+              Usa el correo y la contraseña asociados a tu cuenta CDR.
+            </p>
           </div>
           <Card className="p-5 sm:p-7">
             {parametros.restablecida === "1" ? (
@@ -78,24 +58,42 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               textoEnviar="Ingresar"
               textoPendiente="Verificando…"
               completo
+              className="min-h-11 text-base sm:text-sm"
               envolverClassName="space-y-5"
             >
               <div>
                 <label htmlFor="email" className="campo-etiqueta">Correo electrónico</label>
-                <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="campo" />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={254}
+                  className="campo text-base sm:text-sm"
+                />
               </div>
               <div>
                 <label htmlFor="password" className="campo-etiqueta">Contraseña</label>
-                <CampoContrasena />
+                <CampoContrasena className="text-base sm:text-sm" />
               </div>
             </ActionForm>
           </Card>
-          <p className="mt-4 text-center text-xs text-slate-500">
-            <Link href="/recuperar-contrasena" className="font-semibold text-navy-800 underline underline-offset-4">¿Olvidaste tu contraseña?</Link>
-          </p>
-          <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">
-            ¿Todavía no tienes cuenta? <Link href="/registro" className="font-semibold text-navy-800 underline underline-offset-4">Regístrate aquí</Link>. El administrador nacional asignará tu rol y ámbito.
-          </p>
+          <div className="mt-2 text-center text-sm sm:mt-4 sm:text-xs">
+            <Link href="/recuperar-contrasena" className={ENLACE_CUENTA}>¿Olvidaste tu contraseña?</Link>
+          </div>
+          <div className="mt-1 text-center text-sm leading-relaxed text-slate-500 sm:mt-3 sm:text-xs">
+            <p>
+              <span className="block sm:inline">¿Todavía no tienes cuenta?</span>{" "}
+              <Link href="/registro" className={ENLACE_CUENTA}>Regístrate aquí</Link>
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+              El administrador nacional asignará tu rol y ámbito.
+            </p>
+          </div>
         </div>
       </section>
     </main>

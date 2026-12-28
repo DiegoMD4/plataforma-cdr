@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { History, MapPin, Shield, User } from "lucide-react";
+import { Shield } from "lucide-react";
 
 import { Badge, type TonoBadge } from "@/components/ui/badge";
 import { estilosBoton } from "@/components/ui/button";
@@ -73,13 +73,12 @@ export default async function CastillistaDetallePage({
   );
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
         migas={[
           { etiqueta: "Castillistas", href: "/castillistas" },
           { etiqueta: nombre },
         ]}
-        eyebrow="Ficha del castillista"
         titulo={nombre}
         descripcion={`${castillista.codigo} · ${ETIQUETAS_CARGO[cargo]} · ${equipo.nombre}`}
         acciones={
@@ -100,7 +99,6 @@ export default async function CastillistaDetallePage({
         <Card className="lg:col-span-1">
           <CardHeader
             titulo="Datos personales"
-            icono={<User className="h-5 w-5" />}
           />
           <CardBody>
             <DetailList>
@@ -127,7 +125,6 @@ export default async function CastillistaDetallePage({
         <Card className="lg:col-span-1">
           <CardHeader
             titulo="Contacto y residencia"
-            icono={<MapPin className="h-5 w-5" />}
           />
           <CardBody>
             <DetailList>
@@ -165,7 +162,6 @@ export default async function CastillistaDetallePage({
         <Card className="lg:col-span-1">
           <CardHeader
             titulo="Pertenencia actual"
-            icono={<Shield className="h-5 w-5" />}
           />
           <CardBody>
             <DetailList>
@@ -198,12 +194,10 @@ export default async function CastillistaDetallePage({
         <CardHeader
           titulo="Historial de pertenencia"
           descripcion="Todas las pertenencias del castillista; las trasladadas conservan su registro histórico."
-          icono={<History className="h-5 w-5" />}
         />
         <CardBody>
           {historial.length === 0 ? (
             <EmptyState
-              icono={History}
               titulo="Sin historial de pertenencia"
               descripcion="El castillista aún no tiene pertenencias registradas."
               className="py-8"

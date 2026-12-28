@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -11,7 +10,6 @@ export interface BotonEnviarProps {
   textoPendiente?: string;
   variante?: VarianteBoton;
   tamano?: TamanoBoton;
-  icono?: ReactNode;
   completo?: boolean;
   className?: string;
 }
@@ -22,7 +20,6 @@ export function BotonEnviar({
   textoPendiente,
   variante = "primary",
   tamano = "md",
-  icono,
   completo = false,
   className,
 }: BotonEnviarProps) {
@@ -36,9 +33,7 @@ export function BotonEnviar({
     >
       {pending ? (
         <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-      ) : (
-        icono
-      )}
+      ) : null}
       <span>{pending ? (textoPendiente ?? "Procesando…") : textoEnviar}</span>
     </button>
   );

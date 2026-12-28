@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ActionForm } from "@/components/ui/action-form";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { solicitarRecuperacionContrasena } from "@/server/actions/auth";
 
@@ -14,8 +13,7 @@ export default async function RecuperarContrasenaPage({ searchParams }: { search
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 sm:px-8">
       <section className="w-full max-w-md">
         <div className="mb-6">
-          <Badge tono="gold" punto>Acceso seguro</Badge>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Recuperar contraseña</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Recuperar contraseña</h1>
           <p className="mt-2 text-sm text-slate-600">Te enviaremos un enlace para crear una contraseña nueva.</p>
         </div>
         <Card className="p-5 sm:p-7">

@@ -14,6 +14,7 @@ import {
   Shield,
   Trophy,
   Users,
+  UserCog,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -43,6 +44,7 @@ const NAVEGACION: readonly ItemNavegacion[] = [
   { href: "/reportes", etiqueta: "Reportes", Icono: FileText },
   { href: "/evaluaciones", etiqueta: "Evaluaciones", Icono: ClipboardCheck },
   { href: "/ranking", etiqueta: "Ranking", Icono: Trophy },
+  { href: "/usuarios", etiqueta: "Usuarios", Icono: UserCog },
 ];
 
 function esActivo(pathname: string, href: string): boolean {
@@ -78,7 +80,7 @@ function ContenidoSidebar({
             aria-hidden="true"
             width={44}
             height={44}
-            className="h-11 w-11 shrink-0 rounded-xl shadow-[0_8px_20px_-8px_rgba(217,171,56,0.35)]"
+            className="h-11 w-11 shrink-0 rounded-xl"
           />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold tracking-tight text-white">
@@ -102,11 +104,8 @@ function ContenidoSidebar({
       </div>
 
       <nav aria-label="Navegación principal" className="flex-1 overflow-y-auto px-3">
-        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-navy-400">
-          Gestión nacional
-        </p>
         <ul className="space-y-1">
-          {NAVEGACION.map(({ href, etiqueta, Icono }) => {
+          {NAVEGACION.filter((item) => item.href !== "/usuarios" || usuario.rol === "admin_nacional").map(({ href, etiqueta, Icono }) => {
             const activo = esActivo(pathname, href);
             return (
               <li key={href}>
@@ -115,19 +114,14 @@ function ContenidoSidebar({
                   onClick={onNavegar}
                   aria-current={activo ? "page" : undefined}
                   className={cn(
-                    "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                     activo
-                      ? "bg-navy-800 text-white shadow-[inset_3px_0_0_0_var(--color-gold-400)]"
+                      ? "bg-navy-800 text-white"
                       : "text-navy-200 hover:bg-navy-900 hover:text-white",
                   )}
                 >
                   <Icono
-                    className={cn(
-                      "relative z-10 h-[18px] w-[18px] shrink-0",
-                      activo
-                        ? "text-gold-300"
-                        : "text-navy-400 group-hover:text-gold-300",
-                    )}
+                    className={cn("h-4 w-4 shrink-0", activo && "text-gold-300")}
                     aria-hidden="true"
                   />
                   <span className={cn("relative z-10", activo && "nav-link-active-label")}>{etiqueta}</span>

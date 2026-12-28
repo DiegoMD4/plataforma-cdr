@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Church, Globe2, Map, MapPin, Plus, Shield } from "lucide-react";
+import { Church, Plus } from "lucide-react";
 
 import { Badge, EstadoEquipoBadge } from "@/components/ui/badge";
 import { estilosBoton } from "@/components/ui/button";
@@ -36,9 +36,8 @@ export default async function EstructuraPage() {
   );
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Organización"
         titulo="Estructura organizativa"
         descripcion="Nacional → Región → Zona → Iglesia → Equipo CDR. El árbol se filtra según tu ámbito y rol."
         acciones={
@@ -72,35 +71,26 @@ export default async function EstructuraPage() {
           etiqueta="Regiones"
           valor={formatearNumero(totalRegiones)}
           detalle="En tu ámbito"
-          icono={Globe2}
-          tono="navy"
         />
         <StatCard
           etiqueta="Zonas"
           valor={formatearNumero(totalZonas)}
           detalle="En tu ámbito"
-          icono={Map}
-          tono="sky"
         />
         <StatCard
           etiqueta="Iglesias"
           valor={formatearNumero(totalIglesias)}
           detalle="En tu ámbito"
-          icono={Church}
-          tono="gold"
         />
         <StatCard
           etiqueta="Equipos CDR"
           valor={formatearNumero(totalEquipos)}
           detalle="En tu ámbito"
-          icono={Shield}
-          tono="green"
         />
       </section>
 
       {arbol.length === 0 ? (
         <EmptyState
-          icono={Globe2}
           titulo="Sin estructura visible"
           descripcion="Tu perfil no tiene regiones, zonas, iglesias ni equipos dentro del ámbito asignado. Verifica tu ámbito con el administrador nacional."
         />
@@ -111,7 +101,6 @@ export default async function EstructuraPage() {
               <CardHeader
                 titulo={region.region.nombre}
                 descripcion={`${region.region.codigo} · ${region.region.descripcion}`}
-                icono={<MapPin className="h-5 w-5" />}
                 accion={
                   <>
                     <Badge tono="navy">{region.region.responsable}</Badge>

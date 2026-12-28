@@ -127,7 +127,7 @@ function mapearActividad(fila: FilaActividad): Actividad {
 function mapearEvidencia(fila: FilaEvidencia): Evidencia {
   return { id: fila.id, actividadId: fila.actividad_id ?? undefined, equipoId: fila.equipo_id,
     nombreArchivo: fila.nombre_original, descripcion: fila.descripcion, fechaCarga: fila.fecha_carga,
-    estadoValidacion: fila.estado_validacion, tono: 0 };
+    estadoValidacion: fila.estado_validacion };
 }
 
 async function cargarDatosReportes(): Promise<DatosReportes> {

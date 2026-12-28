@@ -23,7 +23,7 @@ export interface DetailItemProps {
 export function DetailItem({ etiqueta, children, className }: DetailItemProps) {
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+      <dt className="text-xs font-medium text-slate-500">
         {etiqueta}
       </dt>
       <dd className="mt-1 text-sm text-navy-900">{children}</dd>

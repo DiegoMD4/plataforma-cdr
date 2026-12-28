@@ -2,17 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
-  CheckCircle2,
-  ClipboardCheck,
   FileText,
-  MapPin,
   Plus,
-  Shield,
-  Sparkles,
-  TrendingUp,
-  Trophy,
-  Users,
 } from "lucide-react";
 
 import { BarrasHorizontales } from "@/components/charts/barras-horizontales";
@@ -74,9 +65,8 @@ export default async function DashboardPage() {
     dashboard.promedioEvaluado !== null ? `${dashboard.promedioEvaluado}%` : "—";
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Panel de control"
         titulo={`Hola, ${primerNombre(usuario.nombre)}`}
         descripcion={`Resumen de tu ámbito (${dashboard.alcance}). Período actual: ${periodoActual.nombre}, con fecha límite ${formatearFecha(periodoActual.fechaLimite)}.`}
         acciones={
@@ -106,8 +96,7 @@ export default async function DashboardPage() {
           <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-400/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-gold-200 ring-1 ring-inset ring-gold-400/30">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="inline-flex items-center rounded-full bg-gold-400/15 px-2.5 py-1 text-xs font-semibold text-gold-200 ring-1 ring-inset ring-gold-400/30">
                   Tu reporte mensual
                 </span>
                 <EstadoReporteBadge estado={reportePropio.reporte.estado} />
@@ -169,29 +158,21 @@ export default async function DashboardPage() {
           etiqueta="Reportes presentados"
           valor={`${reportes.porcentajePresentados}%`}
           detalle={`${reportes.presentados} de ${reportes.total} equipos · ${periodoActual.nombre}`}
-          icono={FileText}
-          tono="navy"
         />
         <StatCard
           etiqueta="Promedio evaluado"
           valor={promedioTexto}
           detalle={`${periodoEvaluado.nombre} · ${formatearNumero(dashboard.evaluadosPeriodo)} equipos evaluados`}
-          icono={TrendingUp}
-          tono="gold"
         />
         <StatCard
           etiqueta="Equipos CDR"
           valor={formatearNumero(totales.equipos)}
           detalle={`${totales.equiposActivos} activos · ${totales.regiones} regiones · ${totales.zonas} zonas · ${totales.iglesias} iglesias`}
-          icono={Shield}
-          tono="sky"
         />
         <StatCard
           etiqueta="Actividades del período"
           valor={formatearNumero(dashboard.actividadesPeriodo)}
           detalle={`${periodoActual.nombre} · ${formatearNumero(totales.castillistas)} castillistas en ámbito`}
-          icono={Users}
-          tono="green"
         />
       </section>
 
@@ -237,7 +218,6 @@ export default async function DashboardPage() {
           <CardHeader
             titulo="Evolución del promedio evaluado"
             descripcion="Promedio de las calificaciones publicadas por período (escala 0–100). Los períodos sin publicaciones quedan vacíos."
-            icono={<TrendingUp className="h-5 w-5" />}
           />
           <CardBody>
             <GraficaTendencia
@@ -254,7 +234,6 @@ export default async function DashboardPage() {
           <CardHeader
             titulo="Calificaciones publicadas"
             descripcion={`${periodoEvaluado.nombre} · ${formatearNumero(dashboard.evaluadosPeriodo)} equipos`}
-            icono={<Award className="h-5 w-5" />}
           />
           <CardBody>
             <GraficaDona
@@ -276,7 +255,6 @@ export default async function DashboardPage() {
           <CardHeader
             titulo="Reportes por estado"
             descripcion={`Distribución de los ${reportes.total} reportes de ${periodoActual.nombre}.`}
-            icono={<FileText className="h-5 w-5" />}
             accion={
               <Link
                 href={`/reportes?periodoId=${periodoActual.id}`}
@@ -307,7 +285,6 @@ export default async function DashboardPage() {
                 ? "Equipos de tu ámbito organizativo."
                 : "Cantidad de equipos CDR y equipos activos en cada región de tu ámbito."
             }
-            icono={<MapPin className="h-5 w-5" />}
           />
           <CardBody>
             <BarrasHorizontales
@@ -331,7 +308,6 @@ export default async function DashboardPage() {
                 ? `Reporte de ${reportePropio?.equipo.nombre ?? "tu equipo"} en ${periodoActual.nombre}.`
                 : "Reportes enviados, reenviados o en revisión que esperan acción del equipo supervisor."
             }
-            icono={<ClipboardCheck className="h-5 w-5" />}
             accion={
               <Link
                 href={
@@ -348,7 +324,6 @@ export default async function DashboardPage() {
           <CardBody>
             {pendientes.length === 0 ? (
               <EmptyState
-                icono={CheckCircle2}
                 titulo={esLider ? "Sin reporte en este período" : "Todo al día"}
                 descripcion={
                   esLider
@@ -369,11 +344,14 @@ export default async function DashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {(esLider ? pendientes : pendientes.slice(0, 8)).map((item) => (
-                    <tr key={item.reporte.id}>
+                    <tr key={item.reporte.id} className="relative">
                       <Td>
-                        <p className="font-semibold text-navy-950">
+                        <Link
+                          href={`/reportes/${item.reporte.id}`}
+                          className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
+                        >
                           {item.equipo.nombre}
-                        </p>
+                        </Link>
                         <p className="text-xs text-slate-500">
                           {item.equipo.codigo} · {item.iglesia.municipio}
                         </p>
@@ -389,7 +367,7 @@ export default async function DashboardPage() {
                       <Td className="text-right">
                         <Link
                           href={`/reportes/${item.reporte.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
+                          className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
                         >
                           {esLider ? "Abrir reporte" : "Revisar"}
                           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -418,7 +396,6 @@ export default async function DashboardPage() {
           <CardHeader
             titulo="Top del ranking"
             descripcion={`Mejores equipos de ${periodoEvaluado.nombre} con calificación publicada.`}
-            icono={<Trophy className="h-5 w-5" />}
           />
           <CardBody>
             {rankingTop.length === 0 ? (

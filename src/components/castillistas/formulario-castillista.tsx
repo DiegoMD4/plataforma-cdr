@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { UserPlus } from "lucide-react";
 
 import { BotonEnviar } from "@/components/forms/boton-enviar";
 import {
@@ -231,7 +230,6 @@ export function FormularioCastillista({
         <BotonEnviar
           textoEnviar="Registrar castillista"
           textoPendiente="Registrando…"
-          icono={<UserPlus className="h-4 w-4" aria-hidden="true" />}
           completo
           className="sm:w-auto"
         />

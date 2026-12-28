@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import { RESULTADO_INICIAL, type ResultadoAccion } from "@/lib/acciones";
@@ -12,7 +12,6 @@ interface BotonEnviarProps {
   textoPendiente?: string;
   variante?: VarianteBoton;
   tamano?: TamanoBoton;
-  icono?: ReactNode;
   completo?: boolean;
   className?: string;
 }
@@ -22,7 +21,6 @@ function BotonEnviar({
   textoPendiente,
   variante,
   tamano,
-  icono,
   completo,
   className,
 }: BotonEnviarProps) {
@@ -38,11 +36,7 @@ function BotonEnviar({
         className,
       )}
     >
-      {pending ? (
-        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-      ) : (
-        icono
-      )}
+      {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
       <span>{pending ? (textoPendiente ?? "Procesando…") : textoEnviar}</span>
     </button>
   );
@@ -63,6 +57,7 @@ export interface ActionFormProps {
   envolverClassName?: string;
   children?: ReactNode;
   ocultarExito?: boolean;
+  onExito?: () => void;
 }
 
 export function ActionForm({
@@ -71,14 +66,23 @@ export function ActionForm({
   textoPendiente,
   variante = "primary",
   tamano = "md",
-  icono,
   completo = false,
   className,
   envolverClassName,
   children,
   ocultarExito = false,
+  onExito,
 }: ActionFormProps) {
   const [state, formAction] = useActionState(accion, RESULTADO_INICIAL);
+  const onExitoRef = useRef(onExito);
+
+  useEffect(() => {
+    onExitoRef.current = onExito;
+  });
+
+  useEffect(() => {
+    if (state.ok) onExitoRef.current?.();
+  }, [state]);
 
   const mostrarMensaje =
     Boolean(state.message) && (state.ok ? !ocultarExito : true);
@@ -106,7 +110,6 @@ export function ActionForm({
         textoPendiente={textoPendiente}
         variante={variante}
         tamano={tamano}
-        icono={icono}
         completo={completo}
         className={className}
       />

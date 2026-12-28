@@ -23,12 +23,3 @@ export const COLORES_CALIFICACION: Record<string, string> = {
   "Sin datos": "#cbd5e1",
 };
 
-/** Paleta para las miniaturas placeholder de evidencias. */
-export const TONOS_EVIDENCIA = [
-  "from-navy-700 via-navy-600 to-navy-500",
-  "from-gold-500 via-gold-400 to-gold-300",
-  "from-emerald-600 via-emerald-500 to-teal-400",
-  "from-sky-700 via-sky-600 to-cyan-400",
-  "from-violet-700 via-violet-600 to-fuchsia-400",
-  "from-rose-700 via-rose-600 to-orange-400",
-] as const;

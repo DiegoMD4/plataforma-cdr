@@ -3,12 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
-  Award,
-  Building2,
-  FileText,
-  TrendingUp,
   UserPlus,
-  Users,
 } from "lucide-react";
 
 import {
@@ -25,6 +20,7 @@ import { DetailItem, DetailList } from "@/components/ui/detail-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Avatar } from "@/components/ui/avatar";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { Cargo } from "@/lib/dominio";
@@ -34,6 +30,7 @@ import {
   formatearNumero,
   nombreCompleto,
 } from "@/lib/formato";
+import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { puedeCrearCastillista } from "@/server/authz";
 import { obtenerEquipo } from "@/server/queries/equipos";
@@ -58,11 +55,13 @@ function tonoCargo(cargo: Cargo): TonoBadge {
 
 export default async function EquipoDetallePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ pagina?: string | string[] }>;
 }) {
   const sesion = await requerirSesion();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const detalle = await obtenerEquipo(sesion, id);
 
   if (!detalle) {
@@ -81,15 +80,26 @@ export default async function EquipoDetallePage({
   } = detalle;
 
   const puedeAgregarCastillista = puedeCrearCastillista(sesion.usuario, equipo.id);
+  const totalPaginasMiembros = Math.max(
+    1,
+    Math.ceil(miembros.length / REGISTROS_POR_PAGINA),
+  );
+  const valorPagina = Array.isArray(query.pagina)
+    ? query.pagina[0]
+    : query.pagina;
+  const paginaMiembros = paginaValida(valorPagina, totalPaginasMiembros);
+  const miembrosPagina = miembros.slice(
+    (paginaMiembros - 1) * REGISTROS_POR_PAGINA,
+    paginaMiembros * REGISTROS_POR_PAGINA,
+  );
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
         migas={[
           { etiqueta: "Equipos", href: "/equipos" },
           { etiqueta: equipo.nombre },
         ]}
-        eyebrow={equipo.codigo}
         titulo={equipo.nombre}
         descripcion={`${iglesia.nombre} · ${zona.nombre} · ${region.nombre}`}
         acciones={
@@ -116,8 +126,6 @@ export default async function EquipoDetallePage({
           etiqueta="Miembros activos"
           valor={formatearNumero(detalle.miembrosActivos)}
           detalle="Integrantes sin fecha de salida"
-          icono={Users}
-          tono="navy"
         />
         <StatCard
           etiqueta="Promedio histórico"
@@ -131,8 +139,6 @@ export default async function EquipoDetallePage({
               ? "evaluación publicada"
               : "evaluaciones publicadas"
           }`}
-          icono={TrendingUp}
-          tono="gold"
         />
         <StatCard
           etiqueta="Última calificación"
@@ -155,8 +161,6 @@ export default async function EquipoDetallePage({
               ? `Período ${detalle.periodoUltimoId}`
               : "Sin evaluaciones publicadas"
           }
-          icono={Award}
-          tono="sky"
         />
       </section>
 
@@ -164,8 +168,6 @@ export default async function EquipoDetallePage({
         <Card className="xl:col-span-1">
           <CardHeader
             titulo="Información del equipo"
-            descripcion="Datos generales y responsables actuales."
-            icono={<Building2 className="h-5 w-5" />}
           />
           <CardBody>
             <DetailList className="detail-list-single">
@@ -228,23 +230,17 @@ export default async function EquipoDetallePage({
         <Card className="xl:col-span-2">
           <CardHeader
             titulo="Integrantes activos"
-            descripcion={`${formatearNumero(miembros.length)} ${
-              miembros.length === 1
-                ? "castillista activo"
-                : "castillistas activos"
-            } en el equipo.`}
-            icono={<Users className="h-5 w-5" />}
           />
           <CardBody>
             {miembros.length === 0 ? (
               <EmptyState
-                icono={Users}
                 titulo="Sin integrantes activos"
                 descripcion="Este equipo todavía no tiene castillistas registrados como miembros activos."
                 className="py-8"
               />
             ) : (
-              <Table>
+              <div>
+                <Table>
                 <thead>
                   <tr className="border-b border-line">
                     <Th className="min-w-52">Castillista</Th>
@@ -255,8 +251,8 @@ export default async function EquipoDetallePage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {miembros.map(({ miembro, castillista }) => (
-                    <tr key={miembro.id} className="hover:bg-navy-50/40">
+                  {miembrosPagina.map(({ miembro, castillista }) => (
+                    <tr key={miembro.id} className="relative hover:bg-navy-50/40">
                       <Td className="min-w-52">
                         <div className="flex items-center gap-2.5">
                           <Avatar
@@ -266,7 +262,7 @@ export default async function EquipoDetallePage({
                           <div className="min-w-0">
                             <Link
                               href={`/castillistas/${castillista.id}`}
-                              className="block font-semibold text-navy-950 hover:text-navy-700"
+                              className="z-10 block font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
                             >
                               {nombreCompleto(castillista)}
                             </Link>
@@ -301,7 +297,17 @@ export default async function EquipoDetallePage({
                     </tr>
                   ))}
                 </tbody>
-              </Table>
+                </Table>
+                <Paginacion
+                  paginaActual={paginaMiembros}
+                  totalPaginas={totalPaginasMiembros}
+                  crearHref={(numero) =>
+                    hrefPagina(`/equipos/${equipo.id}`, query, numero)
+                  }
+                  etiqueta="Paginación de integrantes"
+                  className="pt-4"
+                />
+              </div>
             )}
           </CardBody>
         </Card>
@@ -311,12 +317,10 @@ export default async function EquipoDetallePage({
         <CardHeader
           titulo="Historial de reportes"
           descripcion="Reportes mensuales del equipo, ordenados del más reciente al más antiguo."
-          icono={<FileText className="h-5 w-5" />}
         />
         <CardBody>
           {reportes.length === 0 ? (
             <EmptyState
-              icono={FileText}
               titulo="Sin reportes registrados"
               descripcion="Cuando se genere el primer reporte mensual del equipo aparecerá aquí."
               className="py-8"

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { UserPlus, Users } from "lucide-react";
 
 import { FormularioCastillista } from "@/components/castillistas/formulario-castillista";
 import { Aviso } from "@/components/ui/aviso";
@@ -53,13 +52,12 @@ export default async function NuevoCastillistaPage({
         : undefined;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         migas={[
           { etiqueta: "Castillistas", href: "/castillistas" },
           { etiqueta: "Nuevo castillista" },
         ]}
-        eyebrow="Personas"
         titulo="Nuevo castillista"
         descripcion="Registra los datos personales, de contacto y la pertenencia inicial del castillista a un equipo CDR."
       />
@@ -72,7 +70,6 @@ export default async function NuevoCastillistaPage({
 
       {equipos.length === 0 ? (
         <EmptyState
-          icono={Users}
           titulo="No hay equipos disponibles"
           descripcion="No hay equipos CDR dentro de tu ámbito donde puedas registrar castillistas. Solicita a un administrador que revise tu alcance organizativo."
           accion={
@@ -89,7 +86,6 @@ export default async function NuevoCastillistaPage({
           <CardHeader
             titulo="Datos del castillista"
             descripcion="Los campos marcados con * son obligatorios."
-            icono={<UserPlus className="h-5 w-5" />}
           />
           <CardBody>
             <FormularioCastillista

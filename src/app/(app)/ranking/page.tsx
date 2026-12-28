@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Award,
   ClipboardCheck,
-  Clock,
   Filter,
-  TrendingUp,
   Trophy,
 } from "lucide-react";
 
@@ -19,12 +16,14 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import type { Calificacion, FiltrosRanking } from "@/lib/dominio";
 import { ETIQUETAS_CALIFICACION } from "@/lib/etiquetas";
-import { formatearFecha } from "@/lib/formato";
+import { formatearFecha, formatearNumero } from "@/lib/formato";
+import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { listarRegiones } from "@/server/queries/organizacion";
 import { obtenerRanking } from "@/server/queries/ranking";
@@ -39,6 +38,8 @@ interface RankingPageProps {
     periodoId?: string | string[];
     calificacion?: string | string[];
     regionId?: string | string[];
+    pagina?: string | string[];
+    paginaSinResultado?: string | string[];
   }>;
 }
 
@@ -94,14 +95,33 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
   const ranking = await obtenerRanking(sesion, filtros);
   const { periodo, filas, sinResultado, totalEquipos, promedio, aprobadasSinPublicar } =
     ranking;
+  const totalPaginas = Math.max(1, Math.ceil(filas.length / REGISTROS_POR_PAGINA));
+  const pagina = paginaValida(primerValor(params.pagina), totalPaginas);
+  const inicio = filas.length === 0 ? 0 : (pagina - 1) * REGISTROS_POR_PAGINA + 1;
+  const fin = Math.min(pagina * REGISTROS_POR_PAGINA, filas.length);
+  const filasPagina = filas.slice(
+    (pagina - 1) * REGISTROS_POR_PAGINA,
+    pagina * REGISTROS_POR_PAGINA,
+  );
+  const totalPaginasSinResultado = Math.max(
+    1,
+    Math.ceil(sinResultado.length / REGISTROS_POR_PAGINA),
+  );
+  const paginaSinResultado = paginaValida(
+    primerValor(params.paginaSinResultado),
+    totalPaginasSinResultado,
+  );
+  const sinResultadoPagina = sinResultado.slice(
+    (paginaSinResultado - 1) * REGISTROS_POR_PAGINA,
+    paginaSinResultado * REGISTROS_POR_PAGINA,
+  );
 
   const hayFiltros = Boolean(calificacion || regionId || periodoId);
   const podio = filas.slice(0, 3);
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Reconocimiento"
         titulo="Ranking de equipos"
         descripcion="Clasificación por período según las evaluaciones publicadas. Los equipos con evaluaciones aprobadas sin publicar todavía no participan."
         acciones={
@@ -225,30 +245,24 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
           etiqueta="Equipos en el ranking"
           valor={filas.length}
           detalle={`de ${totalEquipos} equipos del ámbito`}
-          icono={Trophy}
-          tono="gold"
         />
         <StatCard
           etiqueta="Promedio del período"
           valor={promedio !== null ? `${promedio}%` : "—"}
           detalle={periodo.nombre}
-          icono={TrendingUp}
-          tono="navy"
         />
         <StatCard
           etiqueta="Mejor puntaje"
           valor={filas[0] ? `${filas[0].puntaje}%` : "—"}
           detalle={filas[0]?.equipo.nombre}
-          icono={Award}
-          tono="green"
         />
       </section>
 
       {filas.length > 0 ? (
         <>
           <section aria-label="Podio del ranking" className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-700">
-              Podio · {periodo.nombre}
+            <h2 className="text-sm font-semibold text-navy-950">
+              Podio de {periodo.nombre}
             </h2>
             <div className="grid gap-4 md:grid-cols-3">
               {podio.map((fila) => (
@@ -299,10 +313,7 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
           <Card>
             <CardHeader
               titulo="Clasificación completa"
-              descripcion={`${filas.length} ${
-                filas.length === 1 ? "equipo" : "equipos"
-              } con calificación publicada en ${periodo.nombre}.`}
-              icono={<Trophy className="h-5 w-5" />}
+              descripcion={`Mostrando ${formatearNumero(inicio)}–${formatearNumero(fin)} de ${formatearNumero(filas.length)} equipos en ${periodo.nombre}.`}
             />
             <CardBody>
               <Table>
@@ -318,8 +329,8 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {filas.map((fila) => (
-                    <tr key={fila.evaluacionId}>
+                  {filasPagina.map((fila) => (
+                    <tr key={fila.evaluacionId} className="relative">
                       <Td>
                         <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-navy-950">
                           {fila.posicion === 1 ? (
@@ -334,7 +345,7 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                       <Td>
                         <Link
                           href={`/equipos/${fila.equipo.id}`}
-                          className="font-semibold text-navy-950 hover:text-navy-700"
+                          className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
                         >
                           {fila.equipo.nombre}
                         </Link>
@@ -365,7 +376,7 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                       <Td className="text-right">
                         <Link
                           href={`/evaluaciones/${fila.evaluacionId}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
+                          className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
                         >
                           Ver evaluación
                         </Link>
@@ -374,12 +385,18 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                   ))}
                 </tbody>
               </Table>
+              <Paginacion
+                paginaActual={pagina}
+                totalPaginas={totalPaginas}
+                crearHref={(numero) => hrefPagina("/ranking", params, numero)}
+                etiqueta="Paginación del ranking"
+                className="pt-4"
+              />
             </CardBody>
           </Card>
         </>
       ) : (
         <EmptyState
-          icono={Trophy}
           titulo="Sin calificaciones publicadas"
           descripcion={`Todavía no hay evaluaciones publicadas para los filtros seleccionados en ${periodo.nombre}.`}
           accion={
@@ -400,7 +417,6 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
           <CardHeader
             titulo="Equipos sin calificación publicada"
             descripcion="Equipos que todavía no tienen una evaluación publicada en este período."
-            icono={<Clock className="h-5 w-5" />}
           />
           <CardBody>
             <Table>
@@ -413,12 +429,12 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {sinResultado.map((item) => (
-                  <tr key={item.equipo.id}>
+                {sinResultadoPagina.map((item) => (
+                  <tr key={item.equipo.id} className="relative">
                     <Td>
                       <Link
                         href={`/equipos/${item.equipo.id}`}
-                        className="font-semibold text-navy-950 hover:text-navy-700"
+                        className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
                       >
                         {item.equipo.nombre}
                       </Link>
@@ -445,7 +461,7 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                       {item.reporteId ? (
                         <Link
                           href={`/reportes/${item.reporteId}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
+                          className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
                         >
                           Ver reporte
                         </Link>
@@ -457,6 +473,15 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                 ))}
               </tbody>
             </Table>
+              <Paginacion
+                paginaActual={paginaSinResultado}
+                totalPaginas={totalPaginasSinResultado}
+                crearHref={(numero) =>
+                  hrefPagina("/ranking", params, numero, "paginaSinResultado")
+                }
+                etiqueta="Paginación de equipos pendientes"
+                className="pt-4"
+              />
           </CardBody>
         </Card>
       ) : null}

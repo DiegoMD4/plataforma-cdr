@@ -129,7 +129,6 @@ export interface Evidencia {
   fechaCarga: string;
   estadoValidacion: EstadoValidacion;
   /** Tono visual del placeholder (0-5). No representa la fotografía real. */
-  tono: number;
 }
 
 export type EstadoReporte =
@@ -208,6 +207,36 @@ export interface Usuario {
   equipoId?: string;
   /** Resumen del ámbito de responsabilidad para mostrar en la interfaz. */
   descripcion: string;
+}
+
+/** Perfil completo que el administrador nacional puede administrar. */
+export interface UsuarioAdministrable extends Omit<Usuario, "rol" | "regionId" | "zonaId" | "equipoId"> {
+  rol: Rol | null;
+  regionId: string | null;
+  zonaId: string | null;
+  equipoId: string | null;
+  activo: boolean;
+  eliminadoLogico: boolean;
+  creadoEn: string;
+}
+
+export interface OpcionAmbitoUsuario {
+  id: string;
+  nombre: string;
+  codigo: string;
+  padreId?: string;
+}
+
+export type EstadoUsuarioFiltro =
+  | "activo"
+  | "inactivo"
+  | "pendiente"
+  | "eliminado";
+
+export interface FiltrosUsuarios {
+  q?: string;
+  rol?: Rol | "sin_rol";
+  estado?: EstadoUsuarioFiltro;
 }
 
 export interface Sesion {

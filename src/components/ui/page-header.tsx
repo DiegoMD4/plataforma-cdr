@@ -11,7 +11,6 @@ export interface MigaPan {
 export interface PageHeaderProps {
   titulo: string;
   descripcion?: string;
-  eyebrow?: string;
   migas?: MigaPan[];
   acciones?: ReactNode;
   className?: string;
@@ -20,7 +19,6 @@ export interface PageHeaderProps {
 export function PageHeader({
   titulo,
   descripcion,
-  eyebrow,
   migas,
   acciones,
   className,
@@ -71,12 +69,6 @@ export function PageHeader({
               })}
             </ol>
           </nav>
-        ) : null}
-
-        {eyebrow ? (
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-gold-700">
-            {eyebrow}
-          </p>
         ) : null}
 
         <h1 className="text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">

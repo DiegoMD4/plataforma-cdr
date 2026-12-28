@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { Plus } from "lucide-react";
 
 import { BotonEnviar } from "@/components/forms/boton-enviar";
 import {
@@ -123,7 +122,6 @@ export function FormularioEquipo({ iglesias }: FormularioEquipoProps) {
           textoEnviar="Crear equipo"
           textoPendiente="Creando…"
           variante="primary"
-          icono={<Plus className="h-4 w-4" aria-hidden="true" />}
         />
       </div>
     </form>

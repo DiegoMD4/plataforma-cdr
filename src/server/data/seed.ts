@@ -737,7 +737,6 @@ export function crearDatosDemo(): DatosCDR {
               descripcion: `Evidencia de la actividad: ${nombre}.`,
               fechaCarga: fechaISO(anio, mes, diaCarga),
               estadoValidacion: estadoValidacionDemo(rng, esActual),
-              tono: entero(rng, 0, 5),
             });
           }
         }

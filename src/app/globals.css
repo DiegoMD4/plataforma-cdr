@@ -36,19 +36,7 @@
     0 8px 24px -16px rgba(14, 27, 51, 0.18);
   --shadow-pop: 0 18px 40px -18px rgba(14, 27, 51, 0.35);
 
-  --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-fade-in: fade-in 0.25s ease-out both;
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 @keyframes fade-in {
@@ -108,7 +96,7 @@
   }
 
   .campo::placeholder {
-    color: #94a3b8;
+    color: #64748b;
   }
 
   .campo:focus {
@@ -126,6 +114,24 @@
     cursor: not-allowed;
     background-color: #f8fafc;
     color: #64748b;
+  }
+
+  .campo:-webkit-autofill,
+  .campo:-webkit-autofill:hover,
+  .campo:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-navy-900);
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    box-shadow: 0 0 0 1000px #ffffff inset;
+    caret-color: var(--color-navy-900);
+  }
+
+  .campo:-webkit-autofill:focus {
+    -webkit-box-shadow:
+      0 0 0 1000px #ffffff inset,
+      0 0 0 3px var(--color-navy-100);
+    box-shadow:
+      0 0 0 1000px #ffffff inset,
+      0 0 0 3px var(--color-navy-100);
   }
 
   .campo-etiqueta {
@@ -228,7 +234,8 @@ html[data-theme="dark"] .bg-slate-100 {
 }
 
 html[data-theme="dark"] .hover\:bg-navy-50:hover,
-html[data-theme="dark"] .hover\:bg-navy-50\/40:hover {
+html[data-theme="dark"] .hover\:bg-navy-50\/40:hover,
+html[data-theme="dark"] .hover\:bg-navy-50\/70:hover {
   background-color: #1d2b40 !important;
 }
 
@@ -407,6 +414,32 @@ html[data-theme="dark"] .campo {
   border-color: #35445b;
   background-color: #0d1727;
   color: #e5edf7;
+}
+
+html[data-theme="dark"] .campo::placeholder {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .campo:focus {
+  box-shadow: 0 0 0 3px #1d2b40;
+}
+
+html[data-theme="dark"] .campo:-webkit-autofill,
+html[data-theme="dark"] .campo:-webkit-autofill:hover,
+html[data-theme="dark"] .campo:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e5edf7;
+  -webkit-box-shadow: 0 0 0 1000px #0d1727 inset;
+  box-shadow: 0 0 0 1000px #0d1727 inset;
+  caret-color: #e5edf7;
+}
+
+html[data-theme="dark"] .campo:-webkit-autofill:focus {
+  -webkit-box-shadow:
+    0 0 0 1000px #0d1727 inset,
+    0 0 0 3px #1d2b40;
+  box-shadow:
+    0 0 0 1000px #0d1727 inset,
+    0 0 0 3px #1d2b40;
 }
 
 html[data-theme="dark"] .campo:disabled {

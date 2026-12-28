@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  CheckCircle2,
-  ClipboardCheck,
-  Clock,
   Filter,
-  TrendingUp,
   Trophy,
 } from "lucide-react";
 
@@ -14,11 +10,13 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { EstadoEvaluacion, FiltrosEvaluaciones } from "@/lib/dominio";
 import { ETIQUETAS_ESTADO_EVALUACION } from "@/lib/etiquetas";
 import { formatearFecha } from "@/lib/formato";
+import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { listarEvaluaciones } from "@/server/queries/evaluaciones";
 import { listarPeriodos } from "@/server/queries/reportes";
@@ -31,6 +29,7 @@ interface EvaluacionesPageProps {
   searchParams: Promise<{
     periodoId?: string | string[];
     estado?: string | string[];
+    pagina?: string | string[];
   }>;
 }
 
@@ -72,6 +71,12 @@ export default async function EvaluacionesPage({
   const evaluaciones = await listarEvaluaciones(sesion, filtros);
 
   const total = evaluaciones.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / REGISTROS_POR_PAGINA));
+  const pagina = paginaValida(primerValor(params.pagina), totalPaginas);
+  const evaluacionesPagina = evaluaciones.slice(
+    (pagina - 1) * REGISTROS_POR_PAGINA,
+    pagina * REGISTROS_POR_PAGINA,
+  );
   const publicadas = evaluaciones.filter(
     (item) => item.evaluacion.estado === "publicada",
   ).length;
@@ -95,9 +100,8 @@ export default async function EvaluacionesPage({
       : periodoActual.nombre;
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Supervisión"
         titulo="Evaluaciones"
         descripcion="Calificaciones registradas con la rúbrica demo versionada. Las evaluaciones aprobadas aún no son visibles en el ranking hasta que se publican."
         acciones={
@@ -119,29 +123,21 @@ export default async function EvaluacionesPage({
           etiqueta="Evaluaciones mostradas"
           valor={total}
           detalle={periodoTexto}
-          icono={ClipboardCheck}
-          tono="navy"
         />
         <StatCard
           etiqueta="Publicadas"
           valor={publicadas}
           detalle="Visibles en el ranking"
-          icono={CheckCircle2}
-          tono="green"
         />
         <StatCard
           etiqueta="Aprobadas sin publicar"
           valor={aprobadasSinPublicar}
           detalle="Pendientes de publicación"
-          icono={Clock}
-          tono="amber"
         />
         <StatCard
           etiqueta="Promedio"
           valor={promedio !== null ? `${promedio}%` : "—"}
           detalle="Puntaje promedio de las evaluaciones mostradas"
-          icono={TrendingUp}
-          tono="gold"
         />
       </section>
 
@@ -218,12 +214,10 @@ export default async function EvaluacionesPage({
               ? ` · ${ETIQUETAS_ESTADO_EVALUACION[estadoSeleccionado]}`
               : ""
           }`}
-          icono={<ClipboardCheck className="h-5 w-5" />}
         />
         <CardBody>
           {evaluaciones.length === 0 ? (
             <EmptyState
-              icono={ClipboardCheck}
               titulo="Sin evaluaciones"
               descripcion="No hay evaluaciones registradas que coincidan con los filtros seleccionados."
               accion={
@@ -251,12 +245,12 @@ export default async function EvaluacionesPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {evaluaciones.map((item) => (
-                  <tr key={item.evaluacion.id}>
+                {evaluacionesPagina.map((item) => (
+                  <tr key={item.evaluacion.id} className="relative">
                     <Td>
                       <Link
                         href={`/equipos/${item.equipo.id}`}
-                        className="font-semibold text-navy-950 hover:text-navy-700"
+                        className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
                       >
                         {item.equipo.nombre}
                       </Link>
@@ -288,7 +282,7 @@ export default async function EvaluacionesPage({
                     <Td className="text-right">
                       <Link
                         href={`/evaluaciones/${item.evaluacion.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
+                        className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
                       >
                         Ver detalle
                       </Link>
@@ -298,6 +292,13 @@ export default async function EvaluacionesPage({
               </tbody>
             </Table>
           )}
+          <Paginacion
+            paginaActual={pagina}
+            totalPaginas={totalPaginas}
+            crearHref={(numero) => hrefPagina("/evaluaciones", params, numero)}
+            etiqueta="Paginación de evaluaciones"
+            className="pt-4"
+          />
         </CardBody>
       </Card>
     </div>

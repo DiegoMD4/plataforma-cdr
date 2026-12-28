@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Compass, Home } from "lucide-react";
+import { Home } from "lucide-react";
 
 import { estilosBoton } from "@/components/ui/button";
 
@@ -11,17 +11,8 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-12">
-      <div className="w-full max-w-md animate-fade-up rounded-2xl border border-line bg-white p-8 text-center shadow-card">
-        <span
-          aria-hidden="true"
-          className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-950 text-gold-300"
-        >
-          <Compass className="h-7 w-7" />
-        </span>
-        <p className="mt-5 text-xs font-semibold uppercase tracking-[0.18em] text-gold-700">
-          Error 404
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-navy-950">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-white p-8 text-center shadow-card">
+        <h1 className="text-2xl font-semibold tracking-tight text-navy-950">
           No encontramos esta página
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">

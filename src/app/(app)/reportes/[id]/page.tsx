@@ -2,21 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  BadgeCheck,
-  CalendarDays,
-  Camera,
   CheckCircle2,
   CircleAlert,
   ClipboardCheck,
-  ClipboardList,
-  History,
-  ListChecks,
-  MapPin,
-  PlusCircle,
-  Send,
   Shield,
-  UserRound,
-  Users,
 } from "lucide-react";
 
 import { ActionForm } from "@/components/ui/action-form";
@@ -37,7 +26,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { FormularioActividad } from "@/components/reportes/formulario-actividad";
 import { FormularioEvaluacion } from "@/components/reportes/formulario-evaluacion";
 import { FormularioObservacion } from "@/components/reportes/formulario-observacion";
-import { HOY_DEMO, TONOS_EVIDENCIA } from "@/lib/constantes";
+import { HOY_DEMO } from "@/lib/constantes";
 import type { EstadoReporte, EstadoValidacion } from "@/lib/dominio";
 import {
   ETIQUETAS_ESTADO_REPORTE,
@@ -157,7 +146,7 @@ export default async function ReporteDetallePage({
   const hayAcciones = puedeEnviar || puedeIniciar || puedeObservar;
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
         migas={[
           {
@@ -166,7 +155,6 @@ export default async function ReporteDetallePage({
           },
           { etiqueta: equipo.nombre },
         ]}
-        eyebrow={`Reporte mensual · ${periodo.nombre}`}
         titulo={equipo.nombre}
         descripcion={`${iglesia.nombre} · ${zona.nombre} · ${region.nombre}`}
         acciones={
@@ -207,7 +195,6 @@ export default async function ReporteDetallePage({
               ? "Observaciones del revisor"
               : "Últimas observaciones del revisor"
           }
-          icono={<CircleAlert className="h-5 w-5" />}
         >
           <p className="whitespace-pre-line">{reporte.observaciones}</p>
         </Aviso>
@@ -218,8 +205,6 @@ export default async function ReporteDetallePage({
           <Card>
             <CardHeader
               titulo="Resumen del período"
-              descripcion="Datos generales del reporte y de su equipo."
-              icono={<CalendarDays className="h-5 w-5" />}
             />
             <CardBody className="space-y-5">
               <DetailList>
@@ -253,30 +238,21 @@ export default async function ReporteDetallePage({
               </DetailList>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl border border-line bg-slate-50/60 p-3.5">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-                    Actividades
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold tabular-nums text-navy-950">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-slate-500">Actividades</p>
+                  <p className="text-2xl font-semibold tabular-nums text-navy-950">
                     {formatearNumero(actividades.length)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-line bg-slate-50/60 p-3.5">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                    Participantes
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold tabular-nums text-navy-950">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-slate-500">Participantes</p>
+                  <p className="text-2xl font-semibold tabular-nums text-navy-950">
                     {formatearNumero(totalParticipantes)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-line bg-slate-50/60 p-3.5">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                    Evidencias
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold tabular-nums text-navy-950">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-slate-500">Evidencias</p>
+                  <p className="text-2xl font-semibold tabular-nums text-navy-950">
                     {formatearNumero(totalEvidencias)}
                   </p>
                 </div>
@@ -287,13 +263,10 @@ export default async function ReporteDetallePage({
           <Card>
             <CardHeader
               titulo={`Actividades registradas (${actividades.length})`}
-              descripcion={`${formatearNumero(totalEvidencias)} evidencias · ${formatearNumero(totalParticipantes)} participantes acumulados`}
-              icono={<ClipboardList className="h-5 w-5" />}
             />
             <CardBody>
               {actividades.length === 0 ? (
                 <EmptyState
-                  icono={ClipboardList}
                   titulo="Aún no hay actividades registradas"
                   descripcion={
                     puedeActividad
@@ -308,16 +281,12 @@ export default async function ReporteDetallePage({
                     const { actividad, categoria, evidencias } = vista;
                     return (
                       <li key={actividad.id}>
-                        <article className="rounded-xl border border-line bg-white p-4">
+                        <article className="border-b border-line pb-4 last:border-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 <Badge tono="navy">{categoria.nombre}</Badge>
-                                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                                  <CalendarDays
-                                    className="h-3.5 w-3.5"
-                                    aria-hidden="true"
-                                  />
+                                <span className="text-xs font-medium text-slate-500">
                                   {formatearFecha(actividad.fecha)}
                                 </span>
                               </div>
@@ -332,55 +301,28 @@ export default async function ReporteDetallePage({
                           </p>
 
                           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-600">
-                            <span className="inline-flex items-center gap-1.5">
-                              <MapPin
-                                className="h-3.5 w-3.5 text-slate-400"
-                                aria-hidden="true"
-                              />
-                              {actividad.lugar}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <Users
-                                className="h-3.5 w-3.5 text-slate-400"
-                                aria-hidden="true"
-                              />
+                            <span>Lugar: {actividad.lugar}</span>
+                            <span>
                               {formatearNumero(actividad.participantes)}{" "}
                               participantes
                             </span>
-                            <span className="inline-flex items-center gap-1.5">
-                              <UserRound
-                                className="h-3.5 w-3.5 text-slate-400"
-                                aria-hidden="true"
-                              />
-                              {actividad.responsable}
-                            </span>
+                            <span>Responsable: {actividad.responsable}</span>
                           </div>
 
                           {evidencias.length > 0 ? (
                             <div className="mt-4">
-                              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                              <p className="mb-2 text-xs font-semibold text-slate-500">
                                 Evidencias fotográficas ({evidencias.length})
                               </p>
                               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                {evidencias.map((evidencia) => {
-                                  const tono =
-                                    TONOS_EVIDENCIA[
-                                      evidencia.tono % TONOS_EVIDENCIA.length
-                                    ] ?? TONOS_EVIDENCIA[0];
-                                  return (
+                                {evidencias.map((evidencia) => (
                                     <figure
                                       key={evidencia.id}
                                       className="overflow-hidden rounded-xl border border-line bg-white"
                                     >
                                       <div
-                                        role="img"
-                                        aria-label={`Marcador visual de la evidencia ${evidencia.nombreArchivo}`}
-                                        className={`relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br ${tono}`}
+                                        className="relative flex aspect-[4/3] items-center justify-center bg-slate-100"
                                       >
-                                        <Camera
-                                          className="h-7 w-7 text-white/85"
-                                          aria-hidden="true"
-                                        />
                                         <span className="absolute left-2 top-2">
                                           <Badge
                                             tono={
@@ -396,7 +338,7 @@ export default async function ReporteDetallePage({
                                             }
                                           </Badge>
                                         </span>
-                                        <span className="absolute bottom-2 left-2 right-2 truncate text-[11px] font-semibold text-white/95">
+                                        <span className="absolute bottom-2 left-2 right-2 truncate text-[11px] font-semibold text-slate-700">
                                           {evidencia.nombreArchivo}
                                         </span>
                                       </div>
@@ -413,8 +355,7 @@ export default async function ReporteDetallePage({
                                         </p>
                                       </figcaption>
                                     </figure>
-                                  );
-                                })}
+                                  ))}
                               </div>
                             </div>
                           ) : (
@@ -444,7 +385,6 @@ export default async function ReporteDetallePage({
               <CardHeader
                 titulo="Registrar actividad"
                 descripcion="La actividad quedará asociada a este reporte y período. Al guardar, el reporte pasa a «En proceso» si estaba abierto."
-                icono={<PlusCircle className="h-5 w-5" />}
               />
               <CardBody>
                 <FormularioActividad
@@ -463,7 +403,6 @@ export default async function ReporteDetallePage({
               <CardHeader
                 titulo="Evaluación del reporte"
                 descripcion={`Registrada por ${evaluacion.evaluador} · ${formatearFechaHora(evaluacion.fechaEvaluacion)}`}
-                icono={<ClipboardCheck className="h-5 w-5" />}
                 accion={<EstadoEvaluacionBadge estado={evaluacion.estado} />}
               />
               <CardBody className="space-y-5">
@@ -504,7 +443,7 @@ export default async function ReporteDetallePage({
 
                 {evaluacion.observaciones ? (
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-semibold text-slate-500">
                       Observaciones del evaluador
                     </p>
                     <p className="mt-1 whitespace-pre-line text-sm text-slate-700">
@@ -580,7 +519,6 @@ export default async function ReporteDetallePage({
                       textoEnviar="Publicar calificación"
                       textoPendiente="Publicando…"
                       variante="gold"
-                      icono={<BadgeCheck className="h-4 w-4" aria-hidden="true" />}
                       envolverClassName="mt-3 space-y-2"
                     >
                       <input
@@ -596,7 +534,6 @@ export default async function ReporteDetallePage({
                   <Aviso
                     tono="green"
                     titulo="Calificación publicada"
-                    icono={<CheckCircle2 className="h-5 w-5" />}
                   >
                     La calificación fue publicada el{" "}
                     {formatearFechaHora(evaluacion.fechaPublicacion)}. El reporte está
@@ -619,7 +556,6 @@ export default async function ReporteDetallePage({
               <CardHeader
                 titulo="Registrar evaluación"
                 descripcion="Asigna un puntaje de 0 a 100 a cada criterio. La vista previa se calcula con la rúbrica demo vigente."
-                icono={<ClipboardCheck className="h-5 w-5" />}
               />
               <CardBody>
                 <FormularioEvaluacion reporteId={reporte.id} />
@@ -637,7 +573,6 @@ export default async function ReporteDetallePage({
                   ? "Según tu perfil y el estado actual del reporte."
                   : "Tu perfil no tiene acciones disponibles en este estado."
               }
-              icono={<ListChecks className="h-5 w-5" />}
             />
             <CardBody className="space-y-5">
               {puedeEnviar ? (
@@ -706,7 +641,6 @@ export default async function ReporteDetallePage({
                     }
                     textoPendiente="Enviando…"
                     variante="gold"
-                    icono={<Send className="h-4 w-4" aria-hidden="true" />}
                     completo
                   >
                     <input type="hidden" name="reporteId" value={reporte.id} />
@@ -733,7 +667,6 @@ export default async function ReporteDetallePage({
                     textoEnviar="Iniciar revisión"
                     textoPendiente="Iniciando…"
                     variante="primary"
-                    icono={<ClipboardCheck className="h-4 w-4" aria-hidden="true" />}
                     completo
                   >
                     <input type="hidden" name="reporteId" value={reporte.id} />
@@ -784,8 +717,6 @@ export default async function ReporteDetallePage({
           <Card>
             <CardHeader
               titulo="Historial del reporte"
-              descripcion="Cambios de estado registrados en orden cronológico."
-              icono={<History className="h-5 w-5" />}
             />
             <CardBody>
               <ol className="relative space-y-4 border-l border-line pl-4">

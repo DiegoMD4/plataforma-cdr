@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Church, Shield } from "lucide-react";
 
 import { FormularioEquipo } from "@/components/equipos/formulario-equipo";
 import { Aviso } from "@/components/ui/aviso";
@@ -25,10 +24,9 @@ export default async function NuevoEquipoPage() {
   const iglesias = await listarIglesiasEnAlcance(sesion);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 animate-fade-up">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         migas={[{ etiqueta: "Equipos", href: "/equipos" }, { etiqueta: "Nuevo equipo" }]}
-        eyebrow="Organización"
         titulo="Nuevo equipo"
         descripcion="Registra un equipo CDR dentro de las iglesias de tu ámbito. El equipo contará con código único y un reporte mensual desde su creación."
       />
@@ -40,7 +38,6 @@ export default async function NuevoEquipoPage() {
 
       {iglesias.length === 0 ? (
         <EmptyState
-          icono={Church}
           titulo="No hay iglesias disponibles en tu ámbito"
           descripcion="Para registrar un equipo necesitas al menos una iglesia dentro de tu ámbito organizativo. Solicita la configuración al administrador nacional."
         />
@@ -49,7 +46,6 @@ export default async function NuevoEquipoPage() {
           <CardHeader
             titulo="Datos del equipo"
             descripcion="Los campos marcados con * son obligatorios."
-            icono={<Shield className="h-5 w-5" />}
           />
           <CardBody>
             <FormularioEquipo iglesias={iglesias} />

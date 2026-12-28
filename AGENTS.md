@@ -37,10 +37,13 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Backend | **No hay backend separado.** Lecturas con *server queries*, escrituras con *Server Actions* |
 | Base de datos | Supabase PostgreSQL; esquema y RPC en `schema.sql`/`supabase/*.sql`, diagrama en `database.dbml` |
 | Autenticación | Supabase Auth con email/contraseña, sesión SSR en cookies y perfil/ámbito en `usuarios` |
-| Registro | Alta pública crea perfil inactivo sin rol; el administrador nacional asigna rol/ámbito y activa. Una identidad Auth de perfil inactivo libera su correo cambiándolo a una dirección `.invalid`; el perfil histórico permanece. |
+| Registro | Alta pública crea perfil inactivo sin rol; el administrador nacional asigna rol/ámbito y activa. Un perfil eliminado lógicamente libera su correo cambiando la identidad Auth anterior a una dirección `.invalid`; el perfil histórico permanece. |
+| Gestión de usuarios | Solo el administrador nacional asigna rol/ámbito, activa cuentas o las marca como eliminadas lógicamente. La baja lógica es reversible hasta el borrado físico; la reactivación falla si el correo ya pertenece a otra identidad. El borrado físico requiere `eliminado_logico = true` y usa `auth.admin.deleteUser(id, false)`; eventos e historial conservan referencias desvinculadas. |
+| Interfaz de usuarios | La gestión usa tabla; al tocar una fila o su botón Editar abre el mismo modal para rol/ámbito y acciones de cuenta. El borrado físico se confirma en el modal y solo aparece tras la baja lógica. |
 | Recuperación de contraseña | Supabase Auth envía el enlace por correo a `/auth/callback`; el cambio requiere sesión temporal de recuperación y confirmación de la contraseña nueva. `NEXT_PUBLIC_SITE_URL` define el origen de retorno. |
 | Evaluación | Motor configurable con **rúbrica demo ilustrativa** (`RUBRICA_DEMO`), marcada como tal en la UI |
 | Identidad visual | Azul marino profundo + dorado, superficies neutras, estilo SaaS limpio y mobile-first |
+| Limpieza de interfaz | Quitar etiquetas decorativas sobre títulos, íconos repetidos junto a texto y animaciones de entrada; conservar los íconos que funcionan como controles o expresan un estado real. |
 | Tema | Tema claro/oscuro seleccionable; preferencia local guardada en el navegador |
 | Isotipo y favicon | Usar el mismo SVG (`src/app/icon.svg`) como favicon e isotipo en login y navegación autenticada |
 | Idioma | Interfaz y dominio en español; términos técnicos del framework en inglés |
@@ -49,6 +52,11 @@ La especificación funcional nace de un documento maestro (chat de diseño del p
 | Avisos del dashboard | No mostrar banners persistentes de demostración o rúbrica en el dashboard |
 | Detalle de equipo | Mantener la información y la tabla de integrantes apiladas hasta el breakpoint `xl` para evitar columnas angostas junto a la barra lateral |
 | Datos del equipo | La lista de información general usa una sola columna; la columna del nombre en la tabla de integrantes conserva ancho suficiente para texto legible |
+| Filtros y paginado de usuarios | La gestión de usuarios filtra por búsqueda (nombre o correo), rol y estado mediante parámetros GET (`q`, `rol`, `estado`) y pagina de 10 en 10 (`pagina`). El recuento muestra el total filtrado y el rango visible; las tarjetas superiores conservan los totales globales. |
+| Paginado de listados | Los listados que pueden crecer muestran 10 filas por página. Los enlaces de paginación conservan filtros y otros parámetros GET activos. |
+| Skills de interfaz | `unslop-ui` e `impeccable` se instalan únicamente en el proyecto, en `.opencode/skills/unslop-ui` y `.opencode/skills/impeccable`, para revisar y mejorar las pantallas sin afectar la configuración global. |
+| Login móvil | En pantallas pequeñas, el formulario comienza cerca de la cabecera en lugar de centrarse con un hueco amplio; los campos usan texto de 16 px y los enlaces y el botón ofrecen áreas táctiles de al menos 44 px. El diseño de escritorio conserva su composición actual. |
+| Login | Composición en dos paneles: identidad y mensaje institucional sin ilustración de fondo; formulario con texto de apoyo y enlaces de recuperación y registro separados. |
 
 ### Fuera de alcance en esta iteración
 
@@ -100,6 +108,7 @@ src/
       evaluaciones/page.tsx
       evaluaciones/[id]/page.tsx
       ranking/page.tsx
+      usuarios/page.tsx            # gestión nacional de perfiles, roles, ámbitos y bajas
     not-found.tsx
     error.tsx
   components/
@@ -156,7 +165,8 @@ Reglas de dependencia:
 - **Accesibilidad:** `aria-label` en botones icono, foco visible, contraste suficiente, etiquetas asociadas a inputs.
 - **Fechas:** guardar ISO (`YYYY-MM-DD` o ISO con offset `-06:00`). Formatear siempre con helpers de `src/lib/formato.ts` (`es-HN`, `America/Tegucigalpa`). Nunca usar `new Date("YYYY-MM-DD")` para mostrar (evita desfase por UTC).
 - **Supabase:** claves públicas en `.env.local` (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; se admite `NEXT_PUBLIC_SUPABASE_ANON_KEY` legado). Nunca poner `service_role`/secret keys en el navegador ni guardar secretos en el repositorio.
-- El registro público usa `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY` legado) solo en servidor para crear la identidad Auth y conservar perfiles inactivos al liberar un correo. Nunca exponerla al cliente.
+- El registro público usa `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY` legado) solo en servidor para crear identidades Auth y liberar correos de perfiles eliminados lógicamente. Nunca exponerla al cliente.
+- La gestión de usuarios usa la clave Admin solo en servidor. El borrado físico se autoriza únicamente si el perfil está inactivo y `eliminado_logico = true`; las referencias históricas se desvinculan o se eliminan según sus reglas FK.
 - Los enlaces de recuperación usan `NEXT_PUBLIC_SITE_URL` y requieren permitir `/auth/callback` en Supabase Auth → URL Configuration.
 - **Archivos:** la carga y persistencia de evidencias sigue simulada hasta seleccionar Supabase Storage o Cloudflare R2. No guardar archivos reales en la base de datos.
 - **Sin datos personales reales.** Todos los nombres, teléfonos y correos del seed son ficticios.
@@ -192,7 +202,8 @@ Reglas reflejadas por el frontend actual en `database.dbml`:
 - El flujo es `abierto → en_proceso → enviado → en_revision → con_observaciones → reenviado → en_revision → aprobado → cerrado`. Un reporte puede ser evaluado más de una vez tras reenviarse; solo puede tener una evaluación publicada. El puntaje publicado conserva la versión y la fotografía de criterios/rangos aplicada.
 - El perfil del usuario del frontend incluye nombre, correo, rol, título, descripción y ámbito. Acciones y lecturas aplican permisos por ámbito; en Supabase esas reglas también deberán expresarse en políticas RLS y funciones seguras.
 - El acceso usa Supabase Auth con correo/contraseña; el perfil debe existir y estar activo en `usuarios`. Las lecturas de organización, equipos, castillistas, reportes, evaluaciones, dashboard y ranking consultan Supabase. Se persisten creación de estructura, equipos y castillistas; alta de actividades y transiciones de reportes; registro y publicación de evaluaciones. La edición general de equipos/castillistas y la gestión CRUD de evidencias, notificaciones, eventos y auditoría no están implementadas; las cargas de archivos siguen simuladas.
-- El registro crea perfiles `usuarios` inactivos con `rol` nulo y sin ámbito. El correo es único entre perfiles activos; para permitir reutilizar el correo de un perfil inactivo, se conserva su registro de aplicación y se desvincula el correo de su identidad Supabase Auth.
+- El registro crea perfiles `usuarios` inactivos con `rol` nulo y sin ámbito. El correo es único entre perfiles activos; para reutilizar un correo eliminado lógicamente, se conserva su perfil histórico y se desvincula el correo de su identidad Supabase Auth.
+- La administración de usuarios solo está disponible para `admin_nacional`. Los perfiles pueden tener rol/ámbito asignados, activarse o marcarse como eliminados lógicamente; el borrado físico de Supabase Auth solo se ejecuta en perfiles ya marcados, y mantiene eventos/auditoría con el creador desvinculado.
 
 ---
 
@@ -210,6 +221,7 @@ Reglas reflejadas por el frontend actual en `database.dbml`:
 
 | Capacidad | Nacional | Supervisor | Regional | Zonal | Líder |
 | --- | --- | --- | --- | --- | --- |
+| Gestionar usuarios | Sí | No | No | No | No |
 | Ver todo su ámbito | Sí | Sí | Su región | Su zona | Su equipo |
 | Crear/editar equipos y castillistas | Sí | No | Su región | Su zona | Castillistas de su equipo |
 | Registrar actividades | Sí | No | Sí | Sí | Su equipo (reporte editable) |

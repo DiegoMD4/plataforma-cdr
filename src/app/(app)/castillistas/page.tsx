@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, UserPlus, Users } from "lucide-react";
+import { ArrowRight, UserPlus } from "lucide-react";
 
 import {
   CampoSelect,
@@ -13,6 +13,7 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacion } from "@/components/ui/pagination";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { Cargo, FiltrosCastillistas } from "@/lib/dominio";
 import { CARGOS, ETIQUETAS_CARGO } from "@/lib/etiquetas";
@@ -21,6 +22,7 @@ import {
   formatearNumero,
   nombreCompleto,
 } from "@/lib/formato";
+import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { listarCastillistas } from "@/server/queries/castillistas";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
@@ -100,17 +102,19 @@ export default async function CastillistasPage({
   }));
 
   const total = castillistas.length;
-  const conteo =
-    total === 1
-      ? "1 castillista encontrado"
-      : `${formatearNumero(total)} castillistas encontrados`;
+  const totalPaginas = Math.max(1, Math.ceil(total / REGISTROS_POR_PAGINA));
+  const pagina = paginaValida(primerValor(params.pagina), totalPaginas);
+  const inicio = total === 0 ? 0 : (pagina - 1) * REGISTROS_POR_PAGINA + 1;
+  const fin = Math.min(pagina * REGISTROS_POR_PAGINA, total);
+  const castillistasPagina = castillistas.slice(
+    (pagina - 1) * REGISTROS_POR_PAGINA,
+    pagina * REGISTROS_POR_PAGINA,
+  );
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Personas"
         titulo="Castillistas"
-        descripcion="Directorio de castillistas de tu ámbito con su equipo actual, cargo, estado e historial de pertenencia."
         acciones={
           puedeCrear ? (
             <Link
@@ -178,13 +182,13 @@ export default async function CastillistasPage({
 
       <section aria-label="Resultados" className="space-y-3">
         <p className="text-sm text-slate-600" role="status">
-          <span className="font-semibold text-navy-900">{conteo}</span>
-          {hayFiltros ? " con los filtros aplicados." : " en tu ámbito."}
+          Mostrando {formatearNumero(inicio)}–{formatearNumero(fin)} de {formatearNumero(total)}{" "}
+          {total === 1 ? "castillista" : "castillistas"}
+          {hayFiltros ? " que coinciden con los filtros." : " en tu ámbito."}
         </p>
 
         {total === 0 ? (
           <EmptyState
-            icono={Users}
             titulo="No se encontraron castillistas"
             descripcion={
               hayFiltros
@@ -215,12 +219,12 @@ export default async function CastillistasPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {castillistas.map((item) => {
+              {castillistasPagina.map((item) => {
                 const nombre = nombreCompleto(item.castillista);
                 return (
                   <tr
                     key={item.castillista.id}
-                    className="transition-colors hover:bg-navy-50/40"
+                    className="relative transition-colors hover:bg-navy-50/40"
                   >
                     <Td>
                       <div className="flex items-center gap-3">
@@ -228,7 +232,7 @@ export default async function CastillistasPage({
                         <div className="min-w-0">
                           <Link
                             href={`/castillistas/${item.castillista.id}`}
-                            className="font-semibold text-navy-950 underline-offset-2 hover:text-navy-700 hover:underline"
+                            className="z-10 font-semibold text-navy-950 underline-offset-2 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700 hover:underline"
                           >
                             {nombre}
                           </Link>
@@ -243,7 +247,7 @@ export default async function CastillistasPage({
                         <>
                           <Link
                             href={`/equipos/${item.equipo.id}`}
-                            className="font-medium text-navy-800 underline-offset-2 hover:text-navy-600 hover:underline"
+                            className="relative z-20 font-medium text-navy-800 underline-offset-2 hover:text-navy-600 hover:underline"
                           >
                             {item.equipo.nombre}
                           </Link>
@@ -286,7 +290,7 @@ export default async function CastillistasPage({
                     <Td className="text-right">
                       <Link
                         href={`/castillistas/${item.castillista.id}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
+                        className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
                       >
                         Ver ficha
                         <ArrowRight
@@ -301,6 +305,12 @@ export default async function CastillistasPage({
             </tbody>
           </Table>
         )}
+        <Paginacion
+          paginaActual={pagina}
+          totalPaginas={totalPaginas}
+          crearHref={(numero) => hrefPagina("/castillistas", params, numero)}
+          etiqueta="Paginación de castillistas"
+        />
       </section>
     </div>
   );

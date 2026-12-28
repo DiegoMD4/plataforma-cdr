@@ -4,9 +4,7 @@ import { redirect } from "next/navigation";
 
 import { ActionForm } from "@/components/ui/action-form";
 import { CampoContrasena } from "@/components/auth/CampoContrasena";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { NOMBRE_APLICACION } from "@/lib/constantes";
 import { obtenerSesion } from "@/server/auth";
 import { registrarse } from "@/server/actions/auth";
 
@@ -19,9 +17,7 @@ export default async function RegistroPage() {
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 sm:px-8">
       <section className="w-full max-w-md">
         <div className="mb-6">
-          <Badge tono="gold" punto>{NOMBRE_APLICACION}</Badge>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Crear cuenta</h1>
-          <p className="mt-2 text-sm text-slate-600">Registra tus datos para solicitar acceso a CDR Connect.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-navy-950 sm:text-3xl">Crear cuenta</h1>
         </div>
         <Card className="p-5 sm:p-7">
           <ActionForm accion={registrarse} textoEnviar="Crear cuenta" textoPendiente="Creando cuenta…" completo envolverClassName="space-y-5">

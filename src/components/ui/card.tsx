@@ -23,7 +23,6 @@ export interface CardHeaderProps {
   titulo: string;
   descripcion?: string;
   accion?: ReactNode;
-  icono?: ReactNode;
   className?: string;
 }
 
@@ -31,7 +30,6 @@ export function CardHeader({
   titulo,
   descripcion,
   accion,
-  icono,
   className,
 }: CardHeaderProps) {
   return (
@@ -41,21 +39,11 @@ export function CardHeader({
         className,
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
-        {icono ? (
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-700"
-          >
-            {icono}
-          </span>
+      <div className="min-w-0">
+        <h2 className="text-base font-semibold text-navy-950">{titulo}</h2>
+        {descripcion ? (
+          <p className="mt-1 text-sm text-slate-500">{descripcion}</p>
         ) : null}
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-navy-950">{titulo}</h2>
-          {descripcion ? (
-            <p className="mt-1 text-sm text-slate-500">{descripcion}</p>
-          ) : null}
-        </div>
       </div>
       {accion ? (
         <div className="flex shrink-0 items-center gap-2">{accion}</div>

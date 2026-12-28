@@ -159,9 +159,11 @@ create table if not exists public.usuarios (
   zona_id uuid references public.zonas(id) on delete restrict,
   equipo_id uuid references public.equipos(id) on delete restrict,
   activo boolean not null default true,
+  eliminado_logico boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint usuario_activo_requiere_rol check (not activo or rol is not null),
+  constraint usuario_eliminado_inactivo check (not eliminado_logico or not activo),
   constraint usuario_ambito_por_rol check (
     (rol is null and region_id is null and zona_id is null and equipo_id is null) or
     (rol = 'admin_regional' and region_id is not null and zona_id is null and equipo_id is null) or
@@ -373,7 +375,7 @@ create table if not exists public.eventos (
   inicia_en timestamptz not null,
   termina_en timestamptz,
   estado public.estado_evento not null default 'borrador',
-  creado_por uuid not null references public.usuarios(id) on delete restrict,
+  creado_por uuid references public.usuarios(id) on delete set null,
   created_at timestamptz not null default now(),
   check (termina_en is null or termina_en >= inicia_en)
 );

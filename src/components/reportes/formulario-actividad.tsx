@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import { PlusCircle } from "lucide-react";
 
 import { BotonEnviar } from "@/components/forms/boton-enviar";
 import {
@@ -130,7 +129,6 @@ export function FormularioActividad({
         <BotonEnviar
           textoEnviar="Registrar actividad"
           textoPendiente="Registrando…"
-          icono={<PlusCircle className="h-4 w-4" aria-hidden="true" />}
           completo
           className="sm:w-auto"
         />

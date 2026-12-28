@@ -3,11 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
-  Award,
-  BadgeCheck,
   FileText,
-  ListChecks,
-  Users,
 } from "lucide-react";
 
 import { ActionForm } from "@/components/ui/action-form";
@@ -65,13 +61,12 @@ export default async function EvaluacionDetallePage({
   const observaciones = evaluacion.observaciones.trim();
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
         migas={[
           { etiqueta: "Evaluaciones", href: "/evaluaciones" },
           { etiqueta: "Detalle" },
         ]}
-        eyebrow={`Evaluación · ${periodo.nombre}`}
         titulo={equipo.nombre}
         descripcion={`${iglesia.nombre} · ${zona.nombre} · ${region.nombre}`}
         acciones={
@@ -100,7 +95,6 @@ export default async function EvaluacionDetallePage({
             <CardHeader
               titulo="Resultado general"
               descripcion={`Evaluación registrada el ${formatearFechaLarga(evaluacion.fechaEvaluacion)}.`}
-              icono={<Award className="h-5 w-5" />}
             />
             <CardBody className="space-y-5">
               <div className="flex flex-wrap items-center gap-4 rounded-xl bg-navy-50/70 p-4 ring-1 ring-inset ring-navy-100">
@@ -164,7 +158,6 @@ export default async function EvaluacionDetallePage({
             <CardHeader
               titulo="Detalle por criterio"
               descripcion="Puntaje obtenido en cada criterio de la rúbrica y su aporte ponderado al total."
-              icono={<ListChecks className="h-5 w-5" />}
             />
             <CardBody className="space-y-4">
               <Table>
@@ -224,7 +217,6 @@ export default async function EvaluacionDetallePage({
           <Card>
             <CardHeader
               titulo="Publicación"
-              icono={<BadgeCheck className="h-5 w-5" />}
             />
             <CardBody className="space-y-4">
               {evaluacion.estado === "aprobada" ? (
@@ -235,7 +227,6 @@ export default async function EvaluacionDetallePage({
                       textoEnviar="Publicar calificación"
                       textoPendiente="Publicando…"
                       variante="gold"
-                      icono={<BadgeCheck className="h-4 w-4" />}
                       completo
                     >
                       <input
@@ -277,7 +268,6 @@ export default async function EvaluacionDetallePage({
           <Card>
             <CardHeader
               titulo="Flujo del reporte"
-              icono={<FileText className="h-5 w-5" />}
             />
             <CardBody className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -302,7 +292,6 @@ export default async function EvaluacionDetallePage({
           <Card>
             <CardHeader
               titulo="Resumen del equipo"
-              icono={<Users className="h-5 w-5" />}
             />
             <CardBody>
               <DetailList className="sm:grid-cols-1">

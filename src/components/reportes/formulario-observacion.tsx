@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { TriangleAlert } from "lucide-react";
 
 import { BotonEnviar } from "@/components/forms/boton-enviar";
 import {
@@ -45,7 +44,6 @@ export function FormularioObservacion({ reporteId }: FormularioObservacionProps)
       <BotonEnviar
         textoEnviar="Devolver con observaciones"
         textoPendiente="Devolviendo…"
-        icono={<TriangleAlert className="h-4 w-4" aria-hidden="true" />}
         variante="secondary"
         completo
       />

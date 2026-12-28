@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  CheckCircle2,
   ClipboardCheck,
   Eye,
-  FileText,
   Filter,
-  MessageSquareWarning,
   Send,
   X,
 } from "lucide-react";
@@ -20,6 +17,7 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { FiltrosReportes } from "@/lib/dominio";
@@ -28,6 +26,7 @@ import {
   ETIQUETAS_ESTADO_REPORTE,
 } from "@/lib/etiquetas";
 import { formatearFecha, formatearNumero } from "@/lib/formato";
+import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
 import { listarPeriodos, listarReportes } from "@/server/queries/reportes";
@@ -90,6 +89,15 @@ export default async function ReportesPage({
   };
 
   const reportes = await listarReportes(sesion, filtros);
+  const total = reportes.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / REGISTROS_POR_PAGINA));
+  const pagina = paginaValida(primerValor(params.pagina), totalPaginas);
+  const inicio = total === 0 ? 0 : (pagina - 1) * REGISTROS_POR_PAGINA + 1;
+  const fin = Math.min(pagina * REGISTROS_POR_PAGINA, total);
+  const reportesPagina = reportes.slice(
+    (pagina - 1) * REGISTROS_POR_PAGINA,
+    pagina * REGISTROS_POR_PAGINA,
+  );
 
   const pendientesRevision = reportes.filter((item) =>
     ESTADOS_POR_REVISAR.has(item.reporte.estado),
@@ -110,11 +118,9 @@ export default async function ReportesPage({
   );
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Seguimiento mensual"
         titulo="Reportes"
-        descripcion="Reportes mensuales por equipo y período, con su estado en el flujo de supervisión, evaluación y cierre."
         acciones={
           <Link
             href="/evaluaciones"
@@ -139,29 +145,21 @@ export default async function ReportesPage({
               : (periodos.find((periodo) => periodo.id === periodoSeleccionado)
                   ?.nombre ?? "Período seleccionado")
           }
-          icono={FileText}
-          tono="navy"
         />
         <StatCard
           etiqueta="Pendientes de revisión"
           valor={formatearNumero(pendientesRevision)}
           detalle="Enviados, reenviados o en revisión"
-          icono={Send}
-          tono="sky"
         />
         <StatCard
           etiqueta="Con observaciones"
           valor={formatearNumero(conObservaciones)}
           detalle="Devueltos al equipo para corrección"
-          icono={MessageSquareWarning}
-          tono="amber"
         />
         <StatCard
           etiqueta="Aprobados o cerrados"
           valor={formatearNumero(aprobadosOCerrados)}
           detalle="Evaluación registrada o publicada"
-          icono={CheckCircle2}
-          tono="green"
         />
       </section>
 
@@ -241,9 +239,10 @@ export default async function ReportesPage({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-600">
           <span className="font-semibold text-navy-950">
-            {formatearNumero(reportes.length)}
+            Mostrando {formatearNumero(inicio)}–{formatearNumero(fin)} de{" "}
+            {formatearNumero(total)}
           </span>{" "}
-          {reportes.length === 1 ? "reporte encontrado" : "reportes encontrados"}
+          {total === 1 ? "reporte encontrado" : "reportes encontrados"}
           {periodoSeleccionado !== "todos" ? (
             <>
               {" "}
@@ -267,7 +266,6 @@ export default async function ReportesPage({
 
       {reportes.length === 0 ? (
         <EmptyState
-          icono={FileText}
           titulo="No hay reportes con estos filtros"
           descripcion="Prueba con otro período, estado o equipo. También puedes limpiar los filtros para volver a la vista por defecto."
           accion={
@@ -295,15 +293,15 @@ export default async function ReportesPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {reportes.map((item) => (
+                {reportesPagina.map((item) => (
                   <tr
                     key={item.reporte.id}
-                    className="transition-colors hover:bg-navy-50/40"
+                    className="relative transition-colors hover:bg-navy-50/40"
                   >
                     <Td>
                       <Link
                         href={`/reportes/${item.reporte.id}`}
-                        className="font-semibold text-navy-950 hover:text-navy-700"
+                        className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
                       >
                         {item.equipo.nombre}
                       </Link>
@@ -347,7 +345,7 @@ export default async function ReportesPage({
                     <Td className="text-right">
                       <Link
                         href={`/reportes/${item.reporte.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-navy-700 transition-colors hover:bg-navy-50 hover:text-navy-900"
+                        className="relative z-20 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-navy-700 transition-colors hover:bg-navy-50 hover:text-navy-900"
                         aria-label={`Abrir reporte de ${item.equipo.nombre} de ${item.periodo.nombre}`}
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -359,6 +357,12 @@ export default async function ReportesPage({
               </tbody>
         </Table>
       )}
+      <Paginacion
+        paginaActual={pagina}
+        totalPaginas={totalPaginas}
+        crearHref={(numero) => hrefPagina("/reportes", params, numero)}
+        etiqueta="Paginación de reportes"
+      />
     </div>
   );
 }

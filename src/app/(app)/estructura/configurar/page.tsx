@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Church, Map, MapPin } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { ActionForm } from "@/components/ui/action-form";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -42,16 +42,15 @@ export default async function ConfigurarEstructuraPage() {
 
   const [regiones, zonas] = await Promise.all([listarRegiones(sesion), listarZonas(sesion)]);
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Administración nacional"
         titulo="Configurar estructura"
         descripcion="Registra la jerarquía real de la organización. Los códigos deben ser únicos en la plataforma."
         acciones={<Link href="/estructura" className={estilosBoton({ variante: "secondary" })}><ArrowLeft className="h-4 w-4" aria-hidden="true" />Volver a estructura</Link>}
       />
       <div className="grid gap-5 xl:grid-cols-3">
         <Card>
-          <CardHeader titulo="Nueva región" descripcion="Nivel nacional" icono={<MapPin className="h-5 w-5" />} />
+          <CardHeader titulo="Nueva región" descripcion="Nivel nacional" />
           <CardBody>
             <ActionForm accion={crearRegion} textoEnviar="Crear región" envolverClassName="space-y-4">
               <Campo nombre="codigo" etiqueta="Código" requerido ayuda="Ejemplo: REG-NOR" />
@@ -63,7 +62,7 @@ export default async function ConfigurarEstructuraPage() {
         </Card>
 
         <Card>
-          <CardHeader titulo="Nueva zona" descripcion="Dentro de una región" icono={<Map className="h-5 w-5" />} />
+          <CardHeader titulo="Nueva zona" descripcion="Dentro de una región" />
           <CardBody>
             {regiones.length ? (
               <ActionForm accion={crearZona} textoEnviar="Crear zona" envolverClassName="space-y-4">
@@ -84,7 +83,7 @@ export default async function ConfigurarEstructuraPage() {
         </Card>
 
         <Card>
-          <CardHeader titulo="Nueva iglesia" descripcion="Dentro de una zona" icono={<Church className="h-5 w-5" />} />
+          <CardHeader titulo="Nueva iglesia" descripcion="Dentro de una zona" />
           <CardBody>
             {zonas.length ? (
               <ActionForm accion={crearIglesia} textoEnviar="Crear iglesia" envolverClassName="space-y-4">

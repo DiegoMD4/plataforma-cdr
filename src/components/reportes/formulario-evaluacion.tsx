@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { ClipboardCheck } from "lucide-react";
 
 import { BotonEnviar } from "@/components/forms/boton-enviar";
 import {
@@ -148,7 +147,7 @@ export function FormularioEvaluacion({ reporteId }: FormularioEvaluacionProps) {
         </div>
 
         <aside className="rounded-2xl border border-navy-800 bg-navy-950 p-4 text-navy-100 xl:sticky xl:top-24 xl:self-start">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">
+          <p className="text-xs font-semibold text-gold-300">
             Vista previa
           </p>
           <p className="mt-2 text-4xl font-semibold tabular-nums tracking-tight text-white">
@@ -223,7 +222,6 @@ export function FormularioEvaluacion({ reporteId }: FormularioEvaluacionProps) {
         <BotonEnviar
           textoEnviar="Registrar evaluación"
           textoPendiente="Registrando…"
-          icono={<ClipboardCheck className="h-4 w-4" aria-hidden="true" />}
           variante="gold"
         />
       </div>
