@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Pencil, Trash2, X } from "lucide-react";
 
 import { ActionForm, type ActionFormProps } from "@/components/ui/action-form";
 import { Badge } from "@/components/ui/badge";
@@ -12,9 +12,7 @@ import { ETIQUETAS_ROL } from "@/lib/etiquetas";
 
 interface AccionesUsuario {
   actualizar: ActionFormProps["accion"];
-  activar: ActionFormProps["accion"];
   eliminarLogicamente: ActionFormProps["accion"];
-  borrarDefinitivamente: ActionFormProps["accion"];
 }
 
 interface Props {
@@ -34,7 +32,7 @@ function tonoEstado(usuario: UsuarioAdministrable): "green" | "amber" | "slate" 
 }
 
 function estadoUsuario(usuario: UsuarioAdministrable): string {
-  if (usuario.eliminadoLogico) return "Eliminado lógicamente";
+  if (usuario.eliminadoLogico) return "Cuenta desactivada";
   if (usuario.activo) return "Activo";
   return usuario.rol ? "Inactivo" : "Pendiente de rol";
 }
@@ -46,55 +44,88 @@ function etiquetaAmbito(usuario: UsuarioAdministrable, regiones: OpcionAmbitoUsu
   return usuario.rol ? "Nacional" : "Pendiente";
 }
 
+const BOTON_ACCION =
+  "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40";
+const BOTON_EDITAR = `${BOTON_ACCION} text-navy-800 hover:bg-navy-50 hover:text-navy-950`;
+const BOTON_ELIMINAR = `${BOTON_ACCION} text-rose-600 hover:bg-rose-50 hover:text-rose-700`;
+
 export function TablaUsuarios({ usuarios, regiones, zonas, equipos, roles, usuarioActualId, acciones }: Props) {
-  const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<string | null>(null);
-  const [confirmacion, setConfirmacion] = useState<"eliminar" | "borrar" | null>(null);
-  const dialogo = useRef<HTMLDialogElement>(null);
-  const seleccionado = usuarios.find((usuario) => usuario.id === usuarioSeleccionadoId) ?? null;
+  const [usuarioEdicionId, setUsuarioEdicionId] = useState<string | null>(null);
+  const [usuarioEliminarId, setUsuarioEliminarId] = useState<string | null>(null);
+  const dialogoEdicion = useRef<HTMLDialogElement>(null);
+  const dialogoEliminar = useRef<HTMLDialogElement>(null);
+  const botonCancelarEliminar = useRef<HTMLButtonElement>(null);
+  const usuarioEdicion = usuarios.find((usuario) => usuario.id === usuarioEdicionId) ?? null;
+  const usuarioEliminar = usuarios.find((usuario) => usuario.id === usuarioEliminarId) ?? null;
 
   useEffect(() => {
-    const elemento = dialogo.current;
+    const elemento = dialogoEdicion.current;
     if (!elemento) return;
-    if (seleccionado && !elemento.open) elemento.showModal();
-    if (!seleccionado && elemento.open) elemento.close();
-  }, [seleccionado]);
+    if (usuarioEdicion && !elemento.open) elemento.showModal();
+    if (!usuarioEdicion && elemento.open) elemento.close();
+  }, [usuarioEdicion]);
 
-  function abrir(usuario: UsuarioAdministrable) {
-    setConfirmacion(null);
-    setUsuarioSeleccionadoId(usuario.id);
+  useEffect(() => {
+    const elemento = dialogoEliminar.current;
+    if (!elemento) return;
+    if (usuarioEliminar && !elemento.open) {
+      elemento.showModal();
+      botonCancelarEliminar.current?.focus();
+    }
+    if (!usuarioEliminar && elemento.open) elemento.close();
+  }, [usuarioEliminar]);
+
+  function abrirEdicion(usuario: UsuarioAdministrable) {
+    setUsuarioEdicionId(usuario.id);
   }
 
-  function cerrar() {
-    setConfirmacion(null);
-    setUsuarioSeleccionadoId(null);
+  function cerrarEdicion() {
+    setUsuarioEdicionId(null);
   }
 
-  const esMiCuenta = seleccionado?.id === usuarioActualId;
+  function abrirEliminar(usuario: UsuarioAdministrable) {
+    setUsuarioEliminarId(usuario.id);
+  }
+
+  function cerrarEliminar() {
+    setUsuarioEliminarId(null);
+  }
+
+  const esMiCuentaEdicion = usuarioEdicion?.id === usuarioActualId;
 
   return (
     <>
       <Table>
-          <thead className="bg-slate-50 dark:bg-navy-900/70">
-            <tr>
-              <Th className="dark:text-navy-300">Usuario</Th>
-              <Th className="dark:text-navy-300">Correo</Th>
-              <Th className="dark:text-navy-300">Rol</Th>
-              <Th className="dark:text-navy-300">Ámbito</Th>
-              <Th className="dark:text-navy-300">Estado</Th>
-              <Th className="text-right dark:text-navy-300">Acción</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {usuarios.map((usuario) => (
+        <thead className="bg-slate-50 dark:bg-navy-900/70">
+          <tr>
+            <Th className="dark:text-navy-300">Usuario</Th>
+            <Th className="dark:text-navy-300">Correo</Th>
+            <Th className="dark:text-navy-300">Rol</Th>
+            <Th className="dark:text-navy-300">Ámbito</Th>
+            <Th className="dark:text-navy-300">Estado</Th>
+            <Th className="text-right dark:text-navy-300">Acciones</Th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {usuarios.map((usuario) => {
+            const esMiCuenta = usuario.id === usuarioActualId;
+            const puedeEliminar = !esMiCuenta && !usuario.eliminadoLogico;
+            const etiquetaEliminar = usuario.eliminadoLogico
+              ? "La cuenta ya está eliminada"
+              : esMiCuenta
+                ? "No puedes eliminar tu propia cuenta"
+                : `Eliminar a ${usuario.nombre}`;
+
+            return (
               <tr
                 key={usuario.id}
                 tabIndex={0}
-                onClick={() => abrir(usuario)}
+                onClick={() => abrirEdicion(usuario)}
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) return;
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    abrir(usuario);
+                    abrirEdicion(usuario);
                   }
                 }}
                 className="cursor-pointer transition-colors hover:bg-navy-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-500 dark:hover:bg-navy-900/50"
@@ -105,140 +136,168 @@ export function TablaUsuarios({ usuarios, regiones, zonas, equipos, roles, usuar
                 <Td className="text-sm text-slate-600 dark:text-navy-200">{etiquetaAmbito(usuario, regiones, zonas, equipos)}</Td>
                 <Td><Badge tono={tonoEstado(usuario)} punto>{estadoUsuario(usuario)}</Badge></Td>
                 <Td className="text-right">
-                  <button
-                    type="button"
-                    onClick={(event) => { event.stopPropagation(); abrir(usuario); }}
-                    className="rounded-lg px-3 py-2 text-sm font-semibold text-navy-800 underline decoration-gold-500 underline-offset-4 hover:text-navy-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 dark:text-gold-300 dark:hover:text-gold-200"
-                  >
-                    Editar
-                  </button>
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      aria-label={`Editar a ${usuario.nombre}`}
+                      title="Editar"
+                      onClick={(event) => { event.stopPropagation(); abrirEdicion(usuario); }}
+                      className={BOTON_EDITAR}
+                    >
+                      <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!puedeEliminar}
+                      aria-label={etiquetaEliminar}
+                      title={etiquetaEliminar}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        if (puedeEliminar) abrirEliminar(usuario);
+                      }}
+                      className={BOTON_ELIMINAR}
+                    >
+                      <Trash2 className="h-[18px] w-[18px]" aria-hidden="true" />
+                    </button>
+                  </div>
                 </Td>
               </tr>
-            ))}
-          </tbody>
+            );
+          })}
+        </tbody>
       </Table>
 
       <dialog
-        ref={dialogo}
-        onClose={cerrar}
-        onClick={(event) => { if (event.target === event.currentTarget) cerrar(); }}
+        ref={dialogoEdicion}
+        onClose={cerrarEdicion}
+        onCancel={(event) => { event.preventDefault(); cerrarEdicion(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) cerrarEdicion(); }}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-line bg-transparent p-0 text-inherit backdrop:bg-navy-950/70"
         aria-labelledby="usuario-modal-titulo"
       >
-        {seleccionado ? (
-          <div className="rounded-2xl bg-white p-5 shadow-2xl dark:bg-navy-950 sm:p-7">
+        {usuarioEdicion ? (
+          <div key={usuarioEdicion.id} className="rounded-2xl bg-white p-5 shadow-2xl dark:bg-navy-950 sm:p-7">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
-                <h2 id="usuario-modal-titulo" className="truncate text-xl font-semibold text-navy-950 dark:text-white">{seleccionado.nombre}</h2>
-                <p className="mt-1 break-all text-sm text-slate-600 dark:text-navy-200">{seleccionado.email}</p>
+                <h2 id="usuario-modal-titulo" className="truncate text-xl font-semibold text-navy-950 dark:text-white">{usuarioEdicion.nombre}</h2>
+                <p className="mt-1 break-all text-sm text-slate-600 dark:text-navy-200">{usuarioEdicion.email}</p>
               </div>
-              <button type="button" onClick={cerrar} aria-label="Cerrar ventana" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 dark:text-navy-200 dark:hover:bg-navy-800">
+              <button type="button" onClick={cerrarEdicion} aria-label="Cerrar ventana" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 dark:text-navy-200 dark:hover:bg-navy-800">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Badge tono={tonoEstado(seleccionado)} punto>{estadoUsuario(seleccionado)}</Badge>
+              <Badge tono={tonoEstado(usuarioEdicion)} punto>{estadoUsuario(usuarioEdicion)}</Badge>
             </div>
 
-            {esMiCuenta ? (
+            {esMiCuentaEdicion ? (
               <p className="mt-5 rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-navy-900 dark:text-navy-200">No puedes cambiar tu propio rol ni eliminar tu cuenta desde este módulo.</p>
             ) : (
               <div className="mt-6 space-y-5">
-                {seleccionado.eliminadoLogico ? (
+                {usuarioEdicion.eliminadoLogico ? (
                   <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
-                    Esta cuenta está eliminada lógicamente. Puedes editar su rol y reactivarla mientras no se haya borrado definitivamente.
+                    Esta cuenta está desactivada. Asigna su rol y ámbito y usa «Reactivar cuenta» para restaurar el acceso.
                   </div>
                 ) : null}
-                <ActionForm accion={acciones.actualizar} textoEnviar="Guardar cambios" textoPendiente="Guardando…" variante="primary" envolverClassName="grid gap-4 sm:grid-cols-2">
-                  <input type="hidden" name="usuarioId" value={seleccionado.id} />
+                <ActionForm
+                  accion={acciones.actualizar}
+                  textoEnviar="Guardar cambios"
+                  textoPendiente="Guardando…"
+                  variante={usuarioEdicion.activo ? "primary" : "secondary"}
+                  envolverClassName="grid-cols-1 gap-4 sm:grid-cols-2"
+                  botonSecundario={
+                    usuarioEdicion.activo
+                      ? undefined
+                      : {
+                          textoEnviar: usuarioEdicion.eliminadoLogico ? "Reactivar cuenta" : "Activar cuenta",
+                          textoPendiente: "Activando…",
+                          valor: "activar",
+                          variante: "primary",
+                        }
+                  }
+                >
+                  <input type="hidden" name="usuarioId" value={usuarioEdicion.id} />
                   <div className="sm:col-span-2">
                     <label htmlFor="rol-usuario-modal" className="campo-etiqueta">Rol</label>
-                    <select id="rol-usuario-modal" name="rol" defaultValue={seleccionado.rol ?? ""} required className="campo">
+                    <select id="rol-usuario-modal" name="rol" defaultValue={usuarioEdicion.rol ?? ""} required className="campo">
                       <option value="" disabled>Seleccionar rol</option>
                       {roles.map((rol) => <option key={rol} value={rol}>{ETIQUETAS_ROL[rol]}</option>)}
                     </select>
                   </div>
                   <div>
                     <label htmlFor="region-usuario-modal" className="campo-etiqueta">Región</label>
-                    <select id="region-usuario-modal" name="regionId" defaultValue={seleccionado.regionId ?? ""} className="campo">
+                    <select id="region-usuario-modal" name="regionId" defaultValue={usuarioEdicion.regionId ?? ""} className="campo">
                       <option value="">Sin región</option>
                       {regiones.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}
                     </select>
                   </div>
                   <div>
                     <label htmlFor="zona-usuario-modal" className="campo-etiqueta">Zona</label>
-                    <select id="zona-usuario-modal" name="zonaId" defaultValue={seleccionado.zonaId ?? ""} className="campo">
+                    <select id="zona-usuario-modal" name="zonaId" defaultValue={usuarioEdicion.zonaId ?? ""} className="campo">
                       <option value="">Sin zona</option>
                       {zonas.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}
                     </select>
                   </div>
                   <div className="sm:col-span-2">
                     <label htmlFor="equipo-usuario-modal" className="campo-etiqueta">Equipo</label>
-                    <select id="equipo-usuario-modal" name="equipoId" defaultValue={seleccionado.equipoId ?? ""} className="campo">
+                    <select id="equipo-usuario-modal" name="equipoId" defaultValue={usuarioEdicion.equipoId ?? ""} className="campo">
                       <option value="">Sin equipo</option>
                       {equipos.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.nombre}</option>)}
                     </select>
                   </div>
                 </ActionForm>
-
-                {!seleccionado.activo && seleccionado.rol ? (
-                  <ActionForm accion={acciones.activar} textoEnviar="Activar cuenta" textoPendiente="Activando…" variante="secondary" envolverClassName="inline-flex">
-                    <input type="hidden" name="usuarioId" value={seleccionado.id} />
-                  </ActionForm>
-                ) : null}
               </div>
             )}
+          </div>
+        ) : null}
+      </dialog>
 
-            {!esMiCuenta ? (
-              <div className="mt-6 border-t border-line pt-5">
-                {confirmacion ? (
-                  <div className="space-y-3 rounded-xl bg-rose-50 p-4 dark:bg-rose-950/40">
-                    <p className="text-sm text-rose-800 dark:text-rose-200">
-                      {confirmacion === "borrar"
-                        ? "¿Deseas eliminar completamente este registro? Esta acción es permanente y no se puede deshacer."
-                        : "Primero se marcará la cuenta como eliminada y perderá acceso. Después podrás confirmar su eliminación completa desde aquí. ¿Continuar?"}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <ActionForm
-                        accion={confirmacion === "borrar" ? acciones.borrarDefinitivamente : acciones.eliminarLogicamente}
-                        textoEnviar={confirmacion === "borrar" ? "Eliminar completamente" : "Eliminar usuario"}
-                        textoPendiente="Eliminando…"
-                        variante="danger"
-                        envolverClassName="inline-flex"
-                        onExito={() => setConfirmacion(null)}
-                      >
-                        <input type="hidden" name="usuarioId" value={seleccionado.id} />
-                      </ActionForm>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmacion(null)}
-                        autoFocus
-                        className={estilosBoton({ variante: "secondary" })}
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  </div>
-                ) : seleccionado.eliminadoLogico ? (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmacion("borrar")}
-                    className={estilosBoton({ variante: "danger" })}
-                  >
-                    Eliminar completamente
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmacion("eliminar")}
-                    className={estilosBoton({ variante: "danger" })}
-                  >
-                    Eliminar usuario
-                  </button>
-                )}
+      <dialog
+        ref={dialogoEliminar}
+        onClose={cerrarEliminar}
+        onCancel={(event) => { event.preventDefault(); cerrarEliminar(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) cerrarEliminar(); }}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border border-line bg-transparent p-0 text-inherit backdrop:bg-navy-950/70"
+        aria-labelledby="usuario-eliminar-titulo"
+      >
+        {usuarioEliminar ? (
+          <div key={usuarioEliminar.id} className="rounded-2xl bg-white p-5 shadow-2xl dark:bg-navy-950 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h2 id="usuario-eliminar-titulo" className="text-xl font-semibold text-navy-950 dark:text-white">Eliminar usuario</h2>
+                <p className="mt-1 break-all text-sm text-slate-600 dark:text-navy-200">{usuarioEliminar.nombre} · {usuarioEliminar.email}</p>
               </div>
-            ) : null}
+              <button type="button" onClick={cerrarEliminar} aria-label="Cerrar ventana" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 dark:text-navy-200 dark:hover:bg-navy-800">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="mt-4 text-sm text-slate-600 dark:text-navy-200">
+              La cuenta se marcará como desactivada y perderá el acceso. Podrás reactivarla más adelante desde su edición.
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <ActionForm
+                accion={acciones.eliminarLogicamente}
+                textoEnviar="Desactivar usuario"
+                textoPendiente="Eliminando…"
+                variante="danger"
+                envolverClassName="inline-flex"
+                onExito={cerrarEliminar}
+                ocultarExito
+              >
+                <input type="hidden" name="usuarioId" value={usuarioEliminar.id} />
+              </ActionForm>
+              <button
+                ref={botonCancelarEliminar}
+                type="button"
+                onClick={cerrarEliminar}
+                className={estilosBoton({ variante: "secondary" })}
+              >
+                Cancelar
+              </button>
+            </div>
           </div>
         ) : null}
       </dialog>
