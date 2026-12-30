@@ -236,9 +236,9 @@ export function AppShell({ usuario, alcance, children }: AppShellProps) {
             <p className="truncate text-sm font-semibold text-navy-950">
               {seccionActual}
             </p>
-            <p className="hidden truncate text-xs text-slate-500 sm:block">
+           {/*  <p className="hidden truncate text-xs text-slate-500 sm:block">
               {alcance} · CDR Connect
-            </p>
+            </p> */}
           </div>
 
           <SelectorTema />
