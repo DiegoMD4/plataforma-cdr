@@ -51,6 +51,40 @@
 @layer base {
   :root {
     color-scheme: light;
+
+    --arbol-fondo-region: #ffffff;
+    --arbol-fondo-zona: #f5f8fd;
+    --arbol-fondo-iglesia: #ffffff;
+    --arbol-fondo-equipo: #f7f9fd;
+    --arbol-borde: #dfe6f0;
+    --arbol-conector: #c3d0e5;
+    --arbol-texto-suave: #64748b;
+    --arbol-avatar-fondo: #e2e9f3;
+    --arbol-avatar-texto: #1f335c;
+    --arbol-icono-iglesia-fondo: #f8edcc;
+    --arbol-icono-iglesia-texto: #a67322;
+    --arbol-icono-equipo-fondo: #e2e9f3;
+    --arbol-icono-equipo-texto: #2a4475;
+    --arbol-hover-equipo: #eef3fb;
+    --arbol-boton-hover: #eef3fb;
+    --arbol-pill-activa-fondo: #ecfdf5;
+    --arbol-pill-activa-borde: #a7f3d0;
+    --arbol-pill-activa-texto: #047857;
+    --arbol-pill-inactiva-fondo: #f1f5f9;
+    --arbol-pill-inactiva-borde: #cbd5e1;
+    --arbol-pill-inactiva-texto: #475569;
+    --arbol-pill-conteo-fondo: #eff8ff;
+    --arbol-pill-conteo-borde: #bae6fd;
+    --arbol-pill-conteo-texto: #0369a1;
+    --arbol-pill-resumen-fondo: #fcf8eb;
+    --arbol-pill-resumen-borde: #f0da98;
+    --arbol-pill-resumen-texto: #83561f;
+    --arbol-pill-persona-fondo: #f2f5fa;
+    --arbol-pill-persona-borde: #c3d0e5;
+    --arbol-pill-persona-texto: #1f335c;
+    --arbol-pill-peligro-fondo: #fff1f2;
+    --arbol-pill-peligro-borde: #fecdd3;
+    --arbol-pill-peligro-texto: #be123c;
   }
 
   html {
@@ -160,12 +194,278 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* -------------------------------------------------------------------------- */
+/*                            Árbol de estructura                             */
+/* -------------------------------------------------------------------------- */
+
+.arbol-region {
+  background-color: var(--arbol-fondo-region);
+  border-color: var(--arbol-borde);
+}
+
+.arbol-zona {
+  background-color: var(--arbol-fondo-zona);
+  border-color: var(--arbol-borde);
+}
+
+.arbol-iglesia {
+  background-color: var(--arbol-fondo-iglesia);
+  border-color: var(--arbol-borde);
+}
+
+.arbol-equipo {
+  background-color: var(--arbol-fondo-equipo);
+  border-color: var(--arbol-borde);
+}
+
+.arbol-cuerpo {
+  border-color: var(--arbol-borde);
+}
+
+.arbol-equipo-enlace {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.arbol-equipo-enlace:hover {
+  background-color: var(--arbol-hover-equipo);
+  border-color: var(--arbol-conector);
+}
+
+.arbol-boton-colapso {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  border: 1px solid var(--arbol-borde);
+  background-color: transparent;
+  color: var(--arbol-texto-suave);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.arbol-boton-colapso:hover {
+  background-color: var(--arbol-boton-hover);
+  border-color: var(--arbol-conector);
+  color: var(--color-navy-900);
+}
+
+html[data-theme="dark"] .arbol-boton-colapso:hover {
+  color: #eef4fc;
+}
+
+.arbol-icono-iglesia {
+  background-color: var(--arbol-icono-iglesia-fondo);
+  color: var(--arbol-icono-iglesia-texto);
+}
+
+.arbol-icono-equipo {
+  background-color: var(--arbol-icono-equipo-fondo);
+  color: var(--arbol-icono-equipo-texto);
+}
+
+.arbol-avatar {
+  display: inline-flex;
+  width: 1.125rem;
+  height: 1.125rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--arbol-avatar-fondo);
+  color: var(--arbol-avatar-texto);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.arbol-pill {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border: 1px solid var(--arbol-pill-borde, var(--arbol-borde));
+  background-color: var(--arbol-pill-fondo, transparent);
+  color: var(--arbol-pill-texto, var(--arbol-texto-suave));
+  padding: 0.1875rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+
+.arbol-pill-persona {
+  padding-left: 0.1875rem;
+  --arbol-pill-fondo: var(--arbol-pill-persona-fondo);
+  --arbol-pill-borde: var(--arbol-pill-persona-borde);
+  --arbol-pill-texto: var(--arbol-pill-persona-texto);
+}
+
+.arbol-pill-activa {
+  --arbol-pill-fondo: var(--arbol-pill-activa-fondo);
+  --arbol-pill-borde: var(--arbol-pill-activa-borde);
+  --arbol-pill-texto: var(--arbol-pill-activa-texto);
+}
+
+.arbol-pill-inactiva {
+  --arbol-pill-fondo: var(--arbol-pill-inactiva-fondo);
+  --arbol-pill-borde: var(--arbol-pill-inactiva-borde);
+  --arbol-pill-texto: var(--arbol-pill-inactiva-texto);
+}
+
+.arbol-pill-conteo {
+  --arbol-pill-fondo: var(--arbol-pill-conteo-fondo);
+  --arbol-pill-borde: var(--arbol-pill-conteo-borde);
+  --arbol-pill-texto: var(--arbol-pill-conteo-texto);
+}
+
+.arbol-pill-resumen {
+  --arbol-pill-fondo: var(--arbol-pill-resumen-fondo);
+  --arbol-pill-borde: var(--arbol-pill-resumen-borde);
+  --arbol-pill-texto: var(--arbol-pill-resumen-texto);
+}
+
+.arbol-pill-peligro {
+  --arbol-pill-fondo: var(--arbol-pill-peligro-fondo);
+  --arbol-pill-borde: var(--arbol-pill-peligro-borde);
+  --arbol-pill-texto: var(--arbol-pill-peligro-texto);
+}
+
+.arbol-vacio {
+  border: 1px dashed var(--arbol-borde);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--arbol-texto-suave);
+}
+
+.arbol-subvacio {
+  margin-top: 0.75rem;
+  margin-left: 2rem;
+}
+
+.arbol-ramas {
+  --arbol-rama-gap: 0.875rem;
+  --arbol-codo: 1.75rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--arbol-rama-gap);
+  margin: 0;
+  padding: 0 0 0 2rem;
+  list-style: none;
+}
+
+.arbol-ramas > li {
+  position: relative;
+  min-width: 0;
+}
+
+.arbol-ramas > li::before {
+  content: "";
+  position: absolute;
+  left: -1.25rem;
+  top: 0;
+  width: 1.25rem;
+  height: var(--arbol-codo);
+  border-left: 1px solid var(--arbol-conector);
+  border-bottom: 1px solid var(--arbol-conector);
+  border-bottom-left-radius: 0.875rem;
+  pointer-events: none;
+}
+
+.arbol-ramas > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -1.25rem;
+  top: var(--arbol-codo);
+  bottom: calc(-1 * var(--arbol-rama-gap));
+  width: 1px;
+  background-color: var(--arbol-conector);
+  pointer-events: none;
+}
+
+.arbol-sublista {
+  --arbol-rama-gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-left: 3rem;
+}
+
+.arbol-sublista > li::before {
+  top: -0.75rem;
+  height: calc(var(--arbol-codo) + 0.75rem);
+}
+
+@media (max-width: 640px) {
+  .arbol-ramas {
+    padding-left: 1.5rem;
+  }
+
+  .arbol-ramas > li::before {
+    left: -1rem;
+    width: 1rem;
+  }
+
+  .arbol-ramas > li:not(:last-child)::after {
+    left: -1rem;
+  }
+
+  .arbol-sublista {
+    padding-left: 2.25rem;
+  }
+
+  .arbol-subvacio {
+    margin-left: 1.25rem;
+  }
+}
+
 html[data-theme="dark"] {
   color-scheme: dark;
   --color-canvas: #0b1220;
   --color-line: #29364a;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18),
     0 8px 24px -16px rgba(0, 0, 0, 0.5);
+
+  --arbol-fondo-region: #101c2f;
+  --arbol-fondo-zona: #15243a;
+  --arbol-fondo-iglesia: #1c2f4a;
+  --arbol-fondo-equipo: #172942;
+  --arbol-borde: #2b3d57;
+  --arbol-conector: #354962;
+  --arbol-texto-suave: #9fb0c7;
+  --arbol-avatar-fondo: #2d405d;
+  --arbol-avatar-texto: #e8f0fb;
+  --arbol-icono-iglesia-fondo: #b08d56;
+  --arbol-icono-iglesia-texto: #16233a;
+  --arbol-icono-equipo-fondo: #243a5a;
+  --arbol-icono-equipo-texto: #cfe1fb;
+  --arbol-hover-equipo: #1e3350;
+  --arbol-boton-hover: #1c2d45;
+  --arbol-pill-activa-fondo: #143a35;
+  --arbol-pill-activa-borde: #2c6558;
+  --arbol-pill-activa-texto: #6ee7c8;
+  --arbol-pill-inactiva-fondo: #222f42;
+  --arbol-pill-inactiva-borde: #3a4b64;
+  --arbol-pill-inactiva-texto: #a8b7cb;
+  --arbol-pill-conteo-fondo: #122f48;
+  --arbol-pill-conteo-borde: #2b5677;
+  --arbol-pill-conteo-texto: #7cc4f5;
+  --arbol-pill-resumen-fondo: #30291a;
+  --arbol-pill-resumen-borde: #65521f;
+  --arbol-pill-resumen-texto: #e7bf6c;
+  --arbol-pill-persona-fondo: #202e42;
+  --arbol-pill-persona-borde: #3b4d68;
+  --arbol-pill-persona-texto: #d7e2f1;
+  --arbol-pill-peligro-fondo: #3a1f29;
+  --arbol-pill-peligro-borde: #6d3342;
+  --arbol-pill-peligro-texto: #fda4af;
 }
 
 .icono-tema-sol {
