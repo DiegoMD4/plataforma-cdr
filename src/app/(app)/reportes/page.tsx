@@ -16,6 +16,7 @@ import { CalificacionBadge, EstadoReporteBadge } from "@/components/ui/badge";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnlaceIconoAccion } from "@/components/ui/enlace-icono-accion";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
@@ -290,14 +291,14 @@ export default async function ReportesPage({
                   <Th>Estado</Th>
                   <Th>Evaluación</Th>
                   <Th>Enviado</Th>
-                  <Th className="text-right">Acción</Th>
+                  <Th className="text-right">Acciones</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {reportesPagina.map((item) => (
                   <tr
                     key={item.reporte.id}
-                    className="relative transition-colors hover:bg-navy-50/40"
+                    className="relative cursor-pointer transition-colors hover:bg-navy-50/40"
                   >
                     <Td>
                       <Link
@@ -344,14 +345,13 @@ export default async function ReportesPage({
                         : "—"}
                     </Td>
                     <Td className="text-right">
-                      <Link
+                      <EnlaceIconoAccion
                         href={`/reportes/${item.reporte.id}`}
-                        className="relative z-20 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-navy-700 transition-colors hover:bg-navy-50 hover:text-navy-900"
-                        aria-label={`Abrir reporte de ${item.equipo.nombre} de ${item.periodo.nombre}`}
-                      >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        Abrir
-                      </Link>
+                        icono={Eye}
+                        etiqueta={`Abrir reporte de ${item.equipo.nombre} de ${item.periodo.nombre}`}
+                        titulo="Abrir reporte"
+                        className="relative z-20"
+                      />
                     </Td>
                   </tr>
                 ))}

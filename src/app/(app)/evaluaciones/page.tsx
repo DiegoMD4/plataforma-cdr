@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  Eye,
   Filter,
   Trophy,
 } from "lucide-react";
@@ -9,12 +10,14 @@ import { CalificacionBadge, EstadoEvaluacionBadge } from "@/components/ui/badge"
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnlaceIconoAccion } from "@/components/ui/enlace-icono-accion";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { EstadoEvaluacion, FiltrosEvaluaciones } from "@/lib/dominio";
 import { ETIQUETAS_ESTADO_EVALUACION } from "@/lib/etiquetas";
+import { CLASE_ACCION_OVERLAY } from "@/lib/estilos-tabla";
 import { formatearFecha } from "@/lib/formato";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
@@ -241,16 +244,19 @@ export default async function EvaluacionesPage({
                   <Th>Estado</Th>
                   <Th>Evaluador</Th>
                   <Th>Fecha de evaluación</Th>
-                  <Th className="text-right">Acción</Th>
+                  <Th className="text-right">Acciones</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {evaluacionesPagina.map((item) => (
-                  <tr key={item.evaluacion.id} className="relative">
+                  <tr
+                    key={item.evaluacion.id}
+                    className="relative cursor-pointer transition-colors hover:bg-navy-50/40"
+                  >
                     <Td>
                       <Link
                         href={`/equipos/${item.equipo.id}`}
-                        className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
+                        className="relative z-20 font-semibold text-navy-950 hover:text-navy-700"
                       >
                         {item.equipo.nombre}
                       </Link>
@@ -280,12 +286,13 @@ export default async function EvaluacionesPage({
                       {formatearFecha(item.evaluacion.fechaEvaluacion)}
                     </Td>
                     <Td className="text-right">
-                      <Link
+                      <EnlaceIconoAccion
                         href={`/evaluaciones/${item.evaluacion.id}`}
-                        className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
-                      >
-                        Ver detalle
-                      </Link>
+                        icono={Eye}
+                        etiqueta={`Ver evaluación de ${item.equipo.nombre} de ${item.periodo.nombre}`}
+                        titulo="Ver evaluación"
+                        className={CLASE_ACCION_OVERLAY}
+                      />
                     </Td>
                   </tr>
                 ))}

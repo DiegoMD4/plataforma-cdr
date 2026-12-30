@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowRight,
-  UserPlus,
-} from "lucide-react";
+import { Eye, UserPlus } from "lucide-react";
 
 import {
   Badge,
@@ -19,6 +16,7 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DetailItem, DetailList } from "@/components/ui/detail-list";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnlaceIconoAccion } from "@/components/ui/enlace-icono-accion";
 import { Avatar } from "@/components/ui/avatar";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacion } from "@/components/ui/pagination";
@@ -26,6 +24,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { Cargo } from "@/lib/dominio";
 import { ETIQUETAS_CARGO } from "@/lib/etiquetas";
+import { CLASE_ACCION_OVERLAY } from "@/lib/estilos-tabla";
 import { esEstadoSeleccionable } from "@/lib/seleccion";
 import {
   formatearFecha,
@@ -256,18 +255,24 @@ export default async function EquipoDetallePage({
             ) : (
               <div>
                 <Table>
-                <thead>
+                <thead className="bg-slate-50 dark:bg-navy-900/70">
                   <tr className="border-b border-line">
-                    <Th className="min-w-52">Castillista</Th>
-                    <Th>Cargo</Th>
-                    <Th>Estado</Th>
-                    <Th>Teléfono</Th>
-                    <Th>Ingreso</Th>
+                    <Th className="min-w-52 dark:text-navy-300">
+                      Castillista
+                    </Th>
+                    <Th className="dark:text-navy-300">Cargo</Th>
+                    <Th className="dark:text-navy-300" />
+                    <Th className="dark:text-navy-300">Teléfono</Th>
+                    <Th className="dark:text-navy-300">Ingreso</Th>
+                    <Th className="text-right dark:text-navy-300">Acciones</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {miembrosPagina.map(({ miembro, castillista }) => (
-                    <tr key={miembro.id} className="relative hover:bg-navy-50/40">
+                    <tr
+                      key={miembro.id}
+                      className="relative cursor-pointer transition-colors hover:bg-navy-50/40"
+                    >
                       <Td className="min-w-52">
                         <div className="flex items-center gap-2.5">
                           <Avatar
@@ -277,7 +282,7 @@ export default async function EquipoDetallePage({
                           <div className="min-w-0">
                             <Link
                               href={`/castillistas/${castillista.id}`}
-                              className="z-10 block font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
+                              className="relative z-20 block font-semibold text-navy-950 hover:text-navy-700"
                             >
                               {nombreCompleto(castillista)}
                             </Link>
@@ -293,21 +298,26 @@ export default async function EquipoDetallePage({
                         </Badge>
                       </Td>
                       <Td>
-                        {castillista.estado === "activo" ? (
-                          <Badge tono="green" punto>
-                            Activo
-                          </Badge>
-                        ) : (
-                          <Badge tono="slate" punto>
+                        {castillista.estado === "inactivo" ? (
+                          <Badge tono="red" punto>
                             Inactivo
                           </Badge>
-                        )}
+                        ) : null}
                       </Td>
                       <Td className="whitespace-nowrap text-sm text-slate-600">
                         {castillista.telefono || "—"}
                       </Td>
                       <Td className="whitespace-nowrap text-sm text-slate-600">
                         {formatearFecha(miembro.fechaIngreso)}
+                      </Td>
+                      <Td className="text-right">
+                        <EnlaceIconoAccion
+                          href={`/castillistas/${castillista.id}`}
+                          icono={Eye}
+                          etiqueta={`Ver ficha de ${nombreCompleto(castillista)}`}
+                          titulo="Ver ficha"
+                          className={CLASE_ACCION_OVERLAY}
+                        />
                       </Td>
                     </tr>
                   ))}
@@ -342,18 +352,21 @@ export default async function EquipoDetallePage({
             />
           ) : (
             <Table>
-              <thead>
+              <thead className="bg-slate-50 dark:bg-navy-900/70">
                 <tr className="border-b border-line">
-                  <Th>Período</Th>
-                  <Th>Estado</Th>
-                  <Th>Evaluación</Th>
-                  <Th>Fecha de envío</Th>
-                  <Th className="text-right">Acción</Th>
+                  <Th className="dark:text-navy-300">Período</Th>
+                  <Th className="dark:text-navy-300">Estado</Th>
+                  <Th className="dark:text-navy-300">Evaluación</Th>
+                  <Th className="dark:text-navy-300">Fecha de envío</Th>
+                  <Th className="text-right dark:text-navy-300">Acciones</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {reportes.map((reporte) => (
-                  <tr key={reporte.reporte.id} className="hover:bg-navy-50/40">
+                  <tr
+                    key={reporte.reporte.id}
+                    className="relative cursor-pointer transition-colors hover:bg-navy-50/40"
+                  >
                     <Td>
                       <p className="font-medium text-navy-950">
                         {reporte.periodo.nombre}
@@ -385,13 +398,13 @@ export default async function EquipoDetallePage({
                         : "—"}
                     </Td>
                     <Td className="text-right">
-                      <Link
+                      <EnlaceIconoAccion
                         href={`/reportes/${reporte.reporte.id}`}
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-navy-700 hover:text-navy-900"
-                      >
-                        Ver reporte
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </Link>
+                        icono={Eye}
+                        etiqueta={`Ver reporte de ${reporte.periodo.nombre}`}
+                        titulo="Ver reporte"
+                        className={CLASE_ACCION_OVERLAY}
+                      />
                     </Td>
                   </tr>
                 ))}

@@ -1,30 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, UserPlus } from "lucide-react";
+import { UserPlus } from "lucide-react";
 
+import { TablaCastillistas } from "@/components/castillistas/tabla-castillistas";
 import {
   CampoSelect,
   CampoTexto,
   type OpcionSelect,
 } from "@/components/forms/campos";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge, type TonoBadge } from "@/components/ui/badge";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacion } from "@/components/ui/pagination";
-import { Table, Td, Th } from "@/components/ui/table";
 import type { Cargo, FiltrosCastillistas } from "@/lib/dominio";
 import { CARGOS, ETIQUETAS_CARGO } from "@/lib/etiquetas";
-import {
-  formatearFecha,
-  formatearNumero,
-  nombreCompleto,
-} from "@/lib/formato";
+import { formatearNumero } from "@/lib/formato";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { sufijoEstadoOpcion } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
+import { esAdminOrganizacional } from "@/server/authz";
 import { listarCastillistas } from "@/server/queries/castillistas";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
 
@@ -58,19 +53,6 @@ function esEstado(valor: string | undefined): valor is "activo" | "inactivo" {
   return valor === "activo" || valor === "inactivo";
 }
 
-function tonoCargo(cargo: Cargo): TonoBadge {
-  if (cargo === "lider") return "gold";
-  if (
-    cargo === "sublider" ||
-    cargo === "secretario" ||
-    cargo === "tesorero" ||
-    cargo === "coordinador"
-  ) {
-    return "navy";
-  }
-  return "neutral";
-}
-
 export default async function CastillistasPage({
   searchParams,
 }: {
@@ -96,6 +78,8 @@ export default async function CastillistasPage({
   ]);
 
   const puedeCrear = usuario.rol !== "supervisor_nacional";
+  const puedeGestionar =
+    esAdminOrganizacional(usuario) || usuario.rol === "lider_equipo";
 
   const opcionesEquipo: readonly OpcionSelect[] = equipos.map((equipo) => ({
     valor: equipo.id,
@@ -208,103 +192,10 @@ export default async function CastillistasPage({
             }
           />
         ) : (
-          <Table>
-            <thead>
-              <tr className="border-b border-line">
-                <Th>Castillista</Th>
-                <Th>Equipo</Th>
-                <Th>Cargo</Th>
-                <Th>Estado</Th>
-                <Th>Ingreso</Th>
-                <Th className="text-right">Acción</Th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {castillistasPagina.map((item) => {
-                const nombre = nombreCompleto(item.castillista);
-                return (
-                  <tr
-                    key={item.castillista.id}
-                    className="relative transition-colors hover:bg-navy-50/40"
-                  >
-                    <Td>
-                      <div className="flex items-center gap-3">
-                        <Avatar nombre={nombre} tamano="sm" />
-                        <div className="min-w-0">
-                          <Link
-                            href={`/castillistas/${item.castillista.id}`}
-                            className="z-10 font-semibold text-navy-950 underline-offset-2 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700 hover:underline"
-                          >
-                            {nombre}
-                          </Link>
-                          <p className="text-xs text-slate-500">
-                            {item.castillista.codigo}
-                          </p>
-                        </div>
-                      </div>
-                    </Td>
-                    <Td>
-                      {item.equipo ? (
-                        <>
-                          <Link
-                            href={`/equipos/${item.equipo.id}`}
-                            className="relative z-20 font-medium text-navy-800 underline-offset-2 hover:text-navy-600 hover:underline"
-                          >
-                            {item.equipo.nombre}
-                          </Link>
-                          <p className="text-xs text-slate-500">
-                            {item.iglesia?.nombre ?? "—"}
-                          </p>
-                        </>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </Td>
-                    <Td>
-                      {item.cargo ? (
-                        <Badge tono={tonoCargo(item.cargo)}>
-                          {ETIQUETAS_CARGO[item.cargo]}
-                        </Badge>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </Td>
-                    <Td>
-                      <Badge
-                        tono={
-                          item.castillista.estado === "activo"
-                            ? "green"
-                            : "slate"
-                        }
-                        punto
-                      >
-                        {item.castillista.estado === "activo"
-                          ? "Activo"
-                          : "Inactivo"}
-                      </Badge>
-                    </Td>
-                    <Td className="whitespace-nowrap text-xs text-slate-600">
-                      {formatearFecha(
-                        item.fechaIngresoEquipo ?? item.castillista.fechaIngreso,
-                      )}
-                    </Td>
-                    <Td className="text-right">
-                      <Link
-                        href={`/castillistas/${item.castillista.id}`}
-                        className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
-                      >
-                        Ver ficha
-                        <ArrowRight
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
+          <TablaCastillistas
+            castillistas={castillistasPagina}
+            puedeGestionar={puedeGestionar}
+          />
         )}
         <Paginacion
           paginaActual={pagina}

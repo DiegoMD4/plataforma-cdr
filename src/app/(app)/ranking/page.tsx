@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ClipboardCheck,
+  Eye,
   Filter,
   Trophy,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import {
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EnlaceIconoAccion } from "@/components/ui/enlace-icono-accion";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacion } from "@/components/ui/pagination";
 import { StatCard } from "@/components/ui/stat-card";
@@ -22,6 +24,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import type { Calificacion, FiltrosRanking } from "@/lib/dominio";
 import { ETIQUETAS_CALIFICACION } from "@/lib/etiquetas";
+import { CLASE_ACCION_OVERLAY } from "@/lib/estilos-tabla";
 import { formatearFecha, formatearNumero } from "@/lib/formato";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { sufijoEstadoOpcion } from "@/lib/seleccion";
@@ -326,12 +329,15 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                     <Th className="text-right">Puntaje</Th>
                     <Th>Calificación</Th>
                     <Th>Fecha de evaluación</Th>
-                    <Th className="text-right">Acción</Th>
+                    <Th className="text-right">Acciones</Th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {filasPagina.map((fila) => (
-                    <tr key={fila.evaluacionId} className="relative">
+                    <tr
+                      key={fila.evaluacionId}
+                      className="relative cursor-pointer transition-colors hover:bg-navy-50/40"
+                    >
                       <Td>
                         <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-navy-950">
                           {fila.posicion === 1 ? (
@@ -346,7 +352,7 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                       <Td>
                         <Link
                           href={`/equipos/${fila.equipo.id}`}
-                          className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
+                          className="relative z-20 font-semibold text-navy-950 hover:text-navy-700"
                         >
                           {fila.equipo.nombre}
                         </Link>
@@ -375,12 +381,13 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                         {formatearFecha(fila.fechaEvaluacion)}
                       </Td>
                       <Td className="text-right">
-                        <Link
+                        <EnlaceIconoAccion
                           href={`/evaluaciones/${fila.evaluacionId}`}
-                          className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
-                        >
-                          Ver evaluación
-                        </Link>
+                          icono={Eye}
+                          etiqueta={`Ver evaluación de ${fila.equipo.nombre}`}
+                          titulo="Ver evaluación"
+                          className={CLASE_ACCION_OVERLAY}
+                        />
                       </Td>
                     </tr>
                   ))}
@@ -426,16 +433,19 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                   <Th>Equipo</Th>
                   <Th>Ubicación</Th>
                   <Th>Estado del reporte</Th>
-                  <Th className="text-right">Acción</Th>
+                  <Th className="text-right">Acciones</Th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {sinResultadoPagina.map((item) => (
-                  <tr key={item.equipo.id} className="relative">
+                  <tr
+                    key={item.equipo.id}
+                    className="relative cursor-pointer transition-colors hover:bg-navy-50/40"
+                  >
                     <Td>
                       <Link
                         href={`/equipos/${item.equipo.id}`}
-                        className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
+                        className="relative z-20 font-semibold text-navy-950 hover:text-navy-700"
                       >
                         {item.equipo.nombre}
                       </Link>
@@ -459,16 +469,23 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                       )}
                     </Td>
                     <Td className="text-right">
-                      {item.reporteId ? (
-                        <Link
-                          href={`/reportes/${item.reporteId}`}
-                          className="relative z-20 inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900"
-                        >
-                          Ver reporte
-                        </Link>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
+                      <EnlaceIconoAccion
+                        href={
+                          item.reporteId
+                            ? `/reportes/${item.reporteId}`
+                            : `/equipos/${item.equipo.id}`
+                        }
+                        icono={Eye}
+                        etiqueta={
+                          item.reporteId
+                            ? `Abrir reporte de ${item.equipo.nombre}`
+                            : `Ver ficha de ${item.equipo.nombre}`
+                        }
+                        titulo={
+                          item.reporteId ? "Abrir reporte" : "Ver ficha"
+                        }
+                        className={CLASE_ACCION_OVERLAY}
+                      />
                     </Td>
                   </tr>
                 ))}

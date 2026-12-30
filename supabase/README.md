@@ -5,7 +5,7 @@
 3. Create the first account in Supabase Dashboard → Authentication → Users. Set the email and password there; do not paste the password into the repository or chat.
 4. In `crear-admin-inicial.sql`, replace the name and email markers with that account's details and run the file from the SQL Editor. It creates the initial `admin_nacional` app profile.
 5. Run `rls.sql` from the SQL Editor. It enables row level security and allows authenticated, in-scope reads.
-6. Run `acciones-reportes.sql`, `acciones-organizacion.sql`, `acciones-estructura.sql` and `gestion-estructura.sql` to create the transactional RPCs used by the Server Actions.
+6. Run `acciones-reportes.sql`, `acciones-organizacion.sql`, `acciones-estructura.sql`, `gestion-estructura.sql` and `gestion-castillistas.sql` to create the transactional RPCs used by the Server Actions.
 7. Run `seed.sql` to add catalogs, the illustrative non-official rubric, and the current open period plus the last eleven closed periods.
 8. Sign in at `/login` using the created account, then use **Estructura → Administrar estructura** to create and manage regions, zones, churches and teams.
 
@@ -24,6 +24,10 @@ Apply `gestion-usuarios.sql` after `registro-usuarios.sql` on an existing databa
 ## Structure management
 
 Apply `gestion-estructura.sql` after `acciones-estructura.sql` (and the other action files) on an existing database. It adds RPCs to edit and activate/deactivate regions, zones, churches and teams, and replaces the creation RPCs so they reject inactive parents. Records are never physically deleted, and deactivating a parent does not cascade to its children. Only `admin_nacional` manages regions, zones and churches; national, regional and zonal administrators can edit teams and change their status within their scope.
+
+## Castillista status
+
+Apply `gestion-castillistas.sql` after `rls.sql` and `acciones-organizacion.sql` on an existing database. It adds `cdr_cambiar_estado_castillista`, which only changes `castillistas.estado` and keeps memberships and history intact. National, regional and zonal administrators and team leaders can activate/deactivate castillistas within their scope; the national supervisor remains read-only. Records are never physically deleted.
 
 ## Password recovery
 

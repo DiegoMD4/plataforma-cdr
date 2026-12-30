@@ -12,6 +12,7 @@ import { edad } from "@/lib/formato";
 import type { Cargo } from "@/lib/dominio";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
 import { requerirSesion } from "../auth";
+import { puedeGestionarCastillistas } from "../authz";
 
 const fechaISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -91,4 +92,59 @@ export async function crearCastillista(
   revalidatePath(`/equipos/${parsed.data.equipoId}`);
   revalidatePath("/estructura");
   redirect(`/castillistas/${castillistaId}`);
+}
+
+/** Activa o desactiva a un castillista sin eliminar su historial ni sus membresías. */
+export async function cambiarEstadoCastillista(
+  _estado: ResultadoAccion,
+  formData: FormData,
+): Promise<ResultadoAccion> {
+  const sesion = await requerirSesion();
+  if (!puedeGestionarCastillistas(sesion.usuario)) {
+    return {
+      ok: false,
+      message: "Tu perfil no puede editar castillistas.",
+    };
+  }
+  const parsed = z
+    .object({
+      castillistaId: z.uuid("Castillista no válido."),
+      estado: z.enum(["activo", "inactivo"]),
+      equipoId: z.uuid().optional().or(z.literal("")),
+    })
+    .safeParse({
+      castillistaId: formData.get("castillistaId"),
+      estado: formData.get("estado"),
+      equipoId: formData.get("equipoId") ?? "",
+    });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: "Revisa el estado del castillista.",
+      errors: erroresDeCampos(parsed.error.issues),
+    };
+  }
+
+  const supabase = await crearClienteSupabaseServidor();
+  const { error } = await supabase.rpc("cdr_cambiar_estado_castillista", {
+    p_castillista_id: parsed.data.castillistaId,
+    p_estado: parsed.data.estado,
+  });
+  if (error) return { ok: false, message: error.message };
+
+  revalidatePath("/dashboard");
+  revalidatePath("/castillistas");
+  revalidatePath(`/castillistas/${parsed.data.castillistaId}`);
+  revalidatePath("/equipos");
+  if (parsed.data.equipoId) {
+    revalidatePath(`/equipos/${parsed.data.equipoId}`);
+  }
+  revalidatePath("/ranking");
+  return {
+    ok: true,
+    message:
+      parsed.data.estado === "inactivo"
+        ? "Castillista desactivado correctamente."
+        : "Castillista activado correctamente.",
+  };
 }

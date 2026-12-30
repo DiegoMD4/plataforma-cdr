@@ -61,6 +61,11 @@ export function puedeCrearCastillista(usuario: Usuario, equipoId: string): boole
   return Boolean(equipoId) && (esAdminOrganizacional(usuario) || (usuario.rol === "lider_equipo" && usuario.equipoId === equipoId));
 }
 
+/** Administradores organizacionales y líderes pueden activar/desactivar castillistas de su ámbito. */
+export function puedeGestionarCastillistas(usuario: Usuario): boolean {
+  return esAdminOrganizacional(usuario) || usuario.rol === "lider_equipo";
+}
+
 export const ESTADOS_REPORTE_EDITABLES: readonly EstadoReporte[] = ["abierto", "en_proceso", "con_observaciones"];
 
 export function puedeRegistrarActividad(

@@ -15,6 +15,7 @@ interface DialogoCambioEstadoProps {
   campoId: string;
   idValor: string;
   estadoNuevo: string;
+  camposExtra?: readonly { nombre: string; valor: string }[];
   accion: ActionFormProps["accion"];
   textoConfirmar: string;
   textoPendiente: string;
@@ -32,6 +33,7 @@ export function DialogoCambioEstado({
   campoId,
   idValor,
   estadoNuevo,
+  camposExtra,
   accion,
   textoConfirmar,
   textoPendiente,
@@ -65,6 +67,14 @@ export function DialogoCambioEstado({
           >
             <input type="hidden" name={campoId} value={idValor} />
             <input type="hidden" name="estado" value={estadoNuevo} />
+            {camposExtra?.map((campo) => (
+              <input
+                key={campo.nombre}
+                type="hidden"
+                name={campo.nombre}
+                value={campo.valor}
+              />
+            ))}
           </ActionForm>
           <button
             type="button"

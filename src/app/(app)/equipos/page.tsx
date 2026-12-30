@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight,
   Plus,
   RotateCcw,
   Search,
 } from "lucide-react";
 
+import { TablaEquipos } from "@/components/equipos/tabla-equipos";
 import { CampoSelect, CampoTexto } from "@/components/forms/campos";
-import { CalificacionBadge, EstadoEquipoBadge } from "@/components/ui/badge";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Paginacion } from "@/components/ui/pagination";
-import { Table, Td, Th } from "@/components/ui/table";
 import type {
   Calificacion,
   EstadoEquipo,
   FiltrosEquipos,
+  OpcionIglesia,
 } from "@/lib/dominio";
 import {
   ESTADOS_EQUIPO,
@@ -29,9 +28,13 @@ import { formatearNumero } from "@/lib/formato";
 import { sufijoEstadoOpcion } from "@/lib/seleccion";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
-import { puedeCrearEquipos } from "@/server/authz";
+import { puedeCrearEquipos, puedeEditarEquipos } from "@/server/authz";
 import { listarEquipos } from "@/server/queries/equipos";
-import { listarRegiones, listarZonas } from "@/server/queries/organizacion";
+import {
+  listarIglesiasEnAlcance,
+  listarRegiones,
+  listarZonas,
+} from "@/server/queries/organizacion";
 
 export const metadata: Metadata = {
   title: "Equipos CDR",
@@ -74,9 +77,13 @@ export default async function EquiposPage({
   const estadoRaw = primerValor(params.estado);
   const calificacionRaw = primerValor(params.calificacion);
 
-  const [regiones, zonas] = await Promise.all([
+  const puedeEditar = puedeEditarEquipos(usuario);
+  const [regiones, zonas, iglesias] = await Promise.all([
     listarRegiones(sesion),
     listarZonas(sesion),
+    puedeEditar
+      ? listarIglesiasEnAlcance(sesion)
+      : Promise.resolve<OpcionIglesia[]>([]),
   ]);
 
   const regionSeleccionada = regiones.some((region) => region.id === regionIdRaw)
@@ -255,88 +262,11 @@ export default async function EquiposPage({
           }
         />
       ) : (
-        <Table>
-          <thead>
-            <tr className="border-b border-line">
-              <Th>Equipo</Th>
-              <Th>Ubicación</Th>
-              <Th>Líder</Th>
-              <Th className="text-right">Miembros</Th>
-              <Th>Estado</Th>
-              <Th>Última calificación</Th>
-              <Th className="text-right">Acción</Th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {equiposPagina.map((item) => (
-              <tr key={item.equipo.id} className="relative hover:bg-navy-50/40">
-                <Td>
-                  <Link
-                    href={`/equipos/${item.equipo.id}`}
-                    className="z-10 font-semibold text-navy-950 after:absolute after:inset-0 after:z-10 after:content-[''] hover:text-navy-700"
-                  >
-                    {item.equipo.nombre}
-                  </Link>
-                  <p className="text-xs text-slate-500">{item.equipo.codigo}</p>
-                </Td>
-                <Td>
-                  <p className="text-navy-900">{item.iglesia.nombre}</p>
-                  <p className="text-xs text-slate-500">
-                    {item.zona.nombre} · {item.region.nombre}
-                  </p>
-                </Td>
-                <Td>
-                  <span
-                    className={
-                      item.liderNombre === "Sin asignar"
-                        ? "text-slate-500"
-                        : undefined
-                    }
-                  >
-                    {item.liderNombre}
-                  </span>
-                </Td>
-                <Td className="text-right font-semibold tabular-nums text-navy-900">
-                  {formatearNumero(item.miembrosActivos)}
-                </Td>
-                <Td>
-                  <EstadoEquipoBadge estado={item.equipo.estado} />
-                </Td>
-                <Td>
-                  {item.ultimaCalificacion !== undefined &&
-                  item.ultimoPuntaje !== undefined ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <CalificacionBadge
-                        calificacion={item.ultimaCalificacion}
-                      />
-                      <span className="text-sm font-semibold tabular-nums text-navy-900">
-                        {item.ultimoPuntaje}%
-                      </span>
-                      {item.periodoUltimoId ? (
-                        <span className="text-xs text-slate-500">
-                          {item.periodoUltimoId}
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <span className="text-xs text-slate-500">
-                      Sin calificación
-                    </span>
-                  )}
-                </Td>
-                <Td className="text-right">
-                  <Link
-                    href={`/equipos/${item.equipo.id}`}
-                    className="relative z-20 inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-navy-700 hover:text-navy-900"
-                  >
-                    Ver ficha
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+        <TablaEquipos
+          equipos={equiposPagina}
+          iglesias={iglesias}
+          puedeEditar={puedeEditar}
+        />
       )}
       <Paginacion
         paginaActual={pagina}
