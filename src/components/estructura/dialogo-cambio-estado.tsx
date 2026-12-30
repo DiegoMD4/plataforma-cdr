@@ -53,7 +53,7 @@ export function DialogoCambioEstado({
       <div className="space-y-4">
         <div className="space-y-2 text-sm text-slate-600 dark:text-navy-200">
           <p>{mensaje}</p>
-          {ayuda ? <p className="text-xs text-slate-500">{ayuda}</p> : null}
+          {ayuda ? <div className="text-xs text-slate-500">{ayuda}</div> : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ActionForm

@@ -85,6 +85,9 @@
     --arbol-pill-peligro-fondo: #fff1f2;
     --arbol-pill-peligro-borde: #fecdd3;
     --arbol-pill-peligro-texto: #be123c;
+    --arbol-pill-aviso-fondo: #fff7e6;
+    --arbol-pill-aviso-borde: #f0d28a;
+    --arbol-pill-aviso-texto: #8a5a12;
   }
 
   html {
@@ -337,6 +340,12 @@ html[data-theme="dark"] .arbol-boton-colapso:hover {
   --arbol-pill-texto: var(--arbol-pill-peligro-texto);
 }
 
+.arbol-pill-aviso {
+  --arbol-pill-fondo: var(--arbol-pill-aviso-fondo);
+  --arbol-pill-borde: var(--arbol-pill-aviso-borde);
+  --arbol-pill-texto: var(--arbol-pill-aviso-texto);
+}
+
 .arbol-vacio {
   border: 1px dashed var(--arbol-borde);
   border-radius: 0.75rem;
@@ -466,6 +475,9 @@ html[data-theme="dark"] {
   --arbol-pill-peligro-fondo: #3a1f29;
   --arbol-pill-peligro-borde: #6d3342;
   --arbol-pill-peligro-texto: #fda4af;
+  --arbol-pill-aviso-fondo: #30291a;
+  --arbol-pill-aviso-borde: #65521f;
+  --arbol-pill-aviso-texto: #e7bf6c;
 }
 
 .icono-tema-sol {

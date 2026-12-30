@@ -21,7 +21,7 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
 import type { Region, Zona, ZonaGestion } from "@/lib/dominio";
-import { esEstadoSeleccionable } from "@/lib/seleccion";
+import { esEstadoSeleccionable, motivoNoOperativo } from "@/lib/seleccion";
 import {
   crearIglesia,
   crearRegion,
@@ -611,7 +611,14 @@ export function CreacionEstructura({
     [regionesVisibles],
   );
   const zonasActivas = useMemo(
-    () => zonasVisibles.filter((zona) => esEstadoSeleccionable(zona.estado)),
+    () =>
+      zonasVisibles.filter(
+        (zona) =>
+          motivoNoOperativo({
+            zona: zona.estado,
+            region: zona.estadoRegion,
+          }) === null,
+      ),
     [zonasVisibles],
   );
 
@@ -633,6 +640,7 @@ export function CreacionEstructura({
     const zonaGestion: ZonaGestion = {
       ...zona,
       regionNombre: region?.nombre ?? "",
+      estadoRegion: region?.estado ?? "inactiva",
     };
     setZonasCreadas((actual) =>
       actual.some((item) => item.id === zonaGestion.id)
@@ -691,7 +699,7 @@ export function CreacionEstructura({
         ) : (
           <p className="text-sm text-slate-600">
             {zonasVisibles.length
-              ? "No hay zonas activas. Activa una zona para poder crear iglesias."
+              ? "No hay zonas operativas en regiones activas. Activa la zona y su región para poder crear iglesias."
               : "Crea una zona antes de añadir iglesias."}
           </p>
         )}

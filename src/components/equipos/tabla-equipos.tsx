@@ -17,7 +17,11 @@ import {
   manejarTeclaFila,
 } from "@/lib/estilos-tabla";
 import { formatearNumero } from "@/lib/formato";
-import { esEquipoConAlerta } from "@/lib/seleccion";
+import {
+  esEquipoConAlerta,
+  etiquetaMotivoNoOperativo,
+  motivoNoOperativo,
+} from "@/lib/seleccion";
 import { cambiarEstadoEquipo } from "@/server/actions/equipos";
 
 interface TablaEquiposProps {
@@ -59,6 +63,11 @@ export function TablaEquipos({
           {equipos.map((item) => {
             const activo = item.equipo.estado === "activo";
             const id = item.equipo.id;
+            const motivoEstructura = motivoNoOperativo({
+              iglesia: item.iglesia.estado,
+              zona: item.zona.estado,
+              region: item.region.estado,
+            });
             return (
               <tr
                 key={id}
@@ -98,11 +107,18 @@ export function TablaEquipos({
                   {formatearNumero(item.miembrosActivos)}
                 </Td>
                 <Td>
-                  {esEquipoConAlerta(item.equipo.estado) ? (
-                    <Badge tono="red" punto>
-                      {ETIQUETAS_ESTADO_EQUIPO[item.equipo.estado]}
-                    </Badge>
-                  ) : null}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {esEquipoConAlerta(item.equipo.estado) ? (
+                      <Badge tono="red" punto>
+                        {ETIQUETAS_ESTADO_EQUIPO[item.equipo.estado]}
+                      </Badge>
+                    ) : null}
+                    {motivoEstructura ? (
+                      <Badge tono="amber">
+                        Sin operar · {etiquetaMotivoNoOperativo(motivoEstructura)}
+                      </Badge>
+                    ) : null}
+                  </div>
                 </Td>
                 <Td>
                   {item.ultimaCalificacion !== undefined &&

@@ -8,6 +8,7 @@ import {
   Shield,
 } from "lucide-react";
 
+import { AvisoEquipoNoOperativo } from "@/components/equipos/aviso-equipo-no-operativo";
 import { ActionForm } from "@/components/ui/action-form";
 import { Aviso, AvisoRubricaDemo, type TonoAviso } from "@/components/ui/aviso";
 import {
@@ -38,6 +39,7 @@ import {
   formatearFechaHora,
   formatearNumero,
 } from "@/lib/formato";
+import { motivoNoOperativo } from "@/lib/seleccion";
 import { publicarEvaluacion } from "@/server/actions/evaluaciones";
 import {
   enviarReporte,
@@ -97,12 +99,23 @@ export default async function ReporteDetallePage({
     evaluacion,
   } = detalle;
 
-  const puedeActividad = puedeRegistrarActividad(
+  const motivoEquipo = motivoNoOperativo({
+    equipo: equipo.estado,
+    iglesia: iglesia.estado,
+    zona: zona.estado,
+    region: region.estado,
+  });
+  const equipoOperativo = motivoEquipo === null;
+  const permiteActividad = puedeRegistrarActividad(
     usuario,
     equipo.id,
     reporte.estado,
   );
-  const puedeEnviar = puedeEnviarReporte(usuario, equipo.id, reporte.estado);
+  const permiteEnvio = puedeEnviarReporte(usuario, equipo.id, reporte.estado);
+  const puedeActividad = permiteActividad && equipoOperativo;
+  const puedeEnviar = permiteEnvio && equipoOperativo;
+  const bloqueoActividad = permiteActividad && !equipoOperativo;
+  const bloqueoEnvio = permiteEnvio && !equipoOperativo;
   const puedeIniciar = puedeIniciarRevision(
     usuario,
     equipo.id,
@@ -144,6 +157,7 @@ export default async function ReporteDetallePage({
       : periodo.fechaApertura;
 
   const hayAcciones = puedeEnviar || puedeIniciar || puedeObservar;
+  const hayAccionesBloqueadas = bloqueoActividad || bloqueoEnvio;
 
   return (
     <div className="space-y-6">
@@ -186,6 +200,20 @@ export default async function ReporteDetallePage({
       >
         {GUIA_ESTADO_REPORTE[reporte.estado]}
       </Aviso>
+
+      {motivoEquipo ? (
+        <AvisoEquipoNoOperativo
+          motivo={motivoEquipo}
+          equipo={equipo.nombre}
+          iglesia={iglesia.nombre}
+          zona={zona.nombre}
+          region={region.nombre}
+        >
+          Mientras el equipo no sea operativo no se pueden registrar actividades
+          ni enviar el reporte. La revisión, evaluación y publicación de
+          reportes existentes siguen disponibles.
+        </AvisoEquipoNoOperativo>
+      ) : null}
 
       {reporte.observaciones ? (
         <Aviso
@@ -271,7 +299,9 @@ export default async function ReporteDetallePage({
                   descripcion={
                     puedeActividad
                       ? "Usa el formulario de abajo para registrar la primera actividad del período."
-                      : "El equipo todavía no ha registrado actividades para este período."
+                      : bloqueoActividad
+                        ? "El equipo no es operativo; no se pueden registrar actividades nuevas por ahora."
+                        : "El equipo todavía no ha registrado actividades para este período."
                   }
                   className="py-8"
                 />
@@ -571,10 +601,25 @@ export default async function ReporteDetallePage({
               descripcion={
                 hayAcciones || puedePublicar
                   ? "Según tu perfil y el estado actual del reporte."
-                  : "Tu perfil no tiene acciones disponibles en este estado."
+                  : hayAccionesBloqueadas
+                    ? "Las acciones operativas están bloqueadas mientras el equipo no sea operativo."
+                    : "Tu perfil no tiene acciones disponibles en este estado."
               }
             />
             <CardBody className="space-y-5">
+              {bloqueoEnvio ? (
+                <div className="space-y-2">
+                  <p className="text-sm font-semibold text-navy-950">
+                    Enviar reporte
+                  </p>
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    El envío está bloqueado mientras el equipo no sea operativo.
+                    Las demás acciones disponibles según tu perfil siguen
+                    habilitadas.
+                  </p>
+                </div>
+              ) : null}
+
               {puedeEnviar ? (
                 <div className="space-y-4">
                   <div>
@@ -691,7 +736,7 @@ export default async function ReporteDetallePage({
                 </div>
               ) : null}
 
-              {!hayAcciones ? (
+              {!hayAcciones && !hayAccionesBloqueadas ? (
                 <div className="space-y-2 text-sm text-slate-600">
                   <p>
                     No tienes acciones disponibles sobre este reporte en su estado

@@ -9,6 +9,7 @@ import {
   TablaIglesiasGestion,
   TablaRegionesGestion,
   TablaZonasGestion,
+  type ImpactoDesactivacion,
 } from "@/components/estructura/tablas-gestion";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -22,6 +23,7 @@ import {
   paginaValida,
   REGISTROS_POR_PAGINA,
 } from "@/lib/paginacion";
+import { esEstadoSeleccionable } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { esAdminNacional } from "@/server/authz";
 import {
@@ -120,6 +122,7 @@ export default async function ConfigurarEstructuraPage({
     listarIglesiasGestion(sesion),
     listarEquipos(sesion, { q: qEquipos || undefined }),
   ]);
+  const equiposTodos = qEquipos ? await listarEquipos(sesion) : equipos;
 
   const iglesiasOpciones: OpcionIglesia[] = iglesias.map((iglesia) => ({
     id: iglesia.id,
@@ -130,7 +133,48 @@ export default async function ConfigurarEstructuraPage({
     regionId: iglesia.regionId,
     regionNombre: iglesia.regionNombre,
     estado: iglesia.estado,
+    estadoZona: iglesia.estadoZona,
+    estadoRegion: iglesia.estadoRegion,
   }));
+
+  const equiposActivos = equiposTodos.filter((item) =>
+    esEstadoSeleccionable(item.equipo.estado),
+  );
+  const impactoRegiones: Record<string, ImpactoDesactivacion> = {};
+  const impactoZonas: Record<string, ImpactoDesactivacion> = {};
+  const impactoIglesias: Record<string, ImpactoDesactivacion> = {};
+
+  for (const region of regiones) {
+    const zonasDeRegion = zonas.filter((zona) => zona.regionId === region.id);
+    const idsZonas = new Set(zonasDeRegion.map((zona) => zona.id));
+    impactoRegiones[region.id] = {
+      zonas: zonasDeRegion.filter((zona) => zona.estado === "activa").length,
+      iglesias: iglesias.filter(
+        (iglesia) =>
+          iglesia.estado === "activa" && idsZonas.has(iglesia.zonaId),
+      ).length,
+      equipos: equiposActivos.filter(
+        (item) => item.region.id === region.id,
+      ).length,
+    };
+  }
+
+  for (const zona of zonas) {
+    impactoZonas[zona.id] = {
+      iglesias: iglesias.filter(
+        (iglesia) => iglesia.estado === "activa" && iglesia.zonaId === zona.id,
+      ).length,
+      equipos: equiposActivos.filter((item) => item.zona.id === zona.id).length,
+    };
+  }
+
+  for (const iglesia of iglesias) {
+    impactoIglesias[iglesia.id] = {
+      equipos: equiposActivos.filter(
+        (item) => item.iglesia.id === iglesia.id,
+      ).length,
+    };
+  }
 
   const regionesFiltradas = filtrarPorTexto(regiones, qRegiones, (region) => [
     region.nombre,
@@ -294,7 +338,10 @@ export default async function ConfigurarEstructuraPage({
                 plural="regiones"
                 consulta={qRegiones}
               />
-              <TablaRegionesGestion regiones={regionesPagina} />
+              <TablaRegionesGestion
+                regiones={regionesPagina}
+                impacto={impactoRegiones}
+              />
               <Paginacion
                 paginaActual={paginas.regiones.pagina}
                 totalPaginas={totalPaginas(paginas.regiones.total)}
@@ -353,6 +400,7 @@ export default async function ConfigurarEstructuraPage({
               <TablaZonasGestion
                 zonas={zonasPagina}
                 regiones={regiones}
+                impacto={impactoZonas}
               />
               <Paginacion
                 paginaActual={paginas.zonas.pagina}
@@ -414,6 +462,7 @@ export default async function ConfigurarEstructuraPage({
               <TablaIglesiasGestion
                 iglesias={iglesiasPagina}
                 zonas={zonas}
+                impacto={impactoIglesias}
               />
               <Paginacion
                 paginaActual={paginas.iglesias.pagina}

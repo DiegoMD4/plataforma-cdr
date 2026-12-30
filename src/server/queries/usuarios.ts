@@ -72,18 +72,29 @@ export async function listarUsuariosAdministrables(
   filtros: FiltrosUsuarios = {},
 ) {
   const admin = crearClienteSupabaseAdmin();
-  const [usuarios, regiones, zonas, equipos] = await Promise.all([
+  const [usuarios, regiones, zonas, equipos, iglesias] = await Promise.all([
     admin
       .from("usuarios")
       .select(COLUMNAS_USUARIO_ADMINISTRABLE)
       .order("nombre"),
     admin.from("regiones").select("id,codigo,nombre,estado").order("nombre"),
     admin.from("zonas").select("id,codigo,nombre,region_id,estado").order("nombre"),
-    admin.from("equipos").select("id,codigo,nombre,estado").order("nombre"),
+    admin.from("equipos").select("id,codigo,nombre,iglesia_id,estado").order("nombre"),
+    admin.from("iglesias").select("id,zona_id,estado"),
   ]);
 
-  const error = usuarios.error ?? regiones.error ?? zonas.error ?? equipos.error;
+  const error = usuarios.error ?? regiones.error ?? zonas.error ?? equipos.error ?? iglesias.error;
   if (error) throw new Error(`No se pudieron cargar los usuarios: ${error.message}`);
+
+  const estadoRegionPorId = new Map(
+    (regiones.data ?? []).map((fila) => [fila.id, fila.estado]),
+  );
+  const zonaCrudaPorId = new Map(
+    (zonas.data ?? []).map((fila) => [fila.id, fila]),
+  );
+  const iglesiaPorId = new Map(
+    (iglesias.data ?? []).map((fila) => [fila.id, fila]),
+  );
 
   const todos: UsuarioAdministrable[] = (
     usuarios.data as FilaUsuarioAdministrable[] | null ?? []
@@ -128,12 +139,23 @@ export async function listarUsuariosAdministrables(
       nombre: fila.nombre,
       padreId: fila.region_id,
       estado: fila.estado as OpcionAmbitoUsuario["estado"],
+      estadoRegion: (estadoRegionPorId.get(fila.region_id) ?? "inactiva") as OpcionAmbitoUsuario["estadoRegion"],
     })) satisfies OpcionAmbitoUsuario[],
-    equipos: (equipos.data ?? []).map((fila) => ({
-      id: fila.id,
-      codigo: fila.codigo,
-      nombre: fila.nombre,
-      estado: fila.estado as OpcionAmbitoUsuario["estado"],
-    })) satisfies OpcionAmbitoUsuario[],
+    equipos: (equipos.data ?? []).map((fila) => {
+      const iglesia = iglesiaPorId.get(fila.iglesia_id);
+      const zona = iglesia ? zonaCrudaPorId.get(iglesia.zona_id) : undefined;
+      const estadoRegion = zona
+        ? estadoRegionPorId.get(zona.region_id) ?? "inactiva"
+        : "inactiva";
+      return {
+        id: fila.id,
+        codigo: fila.codigo,
+        nombre: fila.nombre,
+        estado: fila.estado as OpcionAmbitoUsuario["estado"],
+        estadoIglesia: (iglesia?.estado ?? "inactiva") as OpcionAmbitoUsuario["estadoIglesia"],
+        estadoZona: (zona?.estado ?? "inactiva") as OpcionAmbitoUsuario["estadoZona"],
+        estadoRegion: estadoRegion as OpcionAmbitoUsuario["estadoRegion"],
+      };
+    }) satisfies OpcionAmbitoUsuario[],
   };
 }

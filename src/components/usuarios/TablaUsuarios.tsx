@@ -73,28 +73,64 @@ function etiquetaAmbito(
   return usuario.rol ? "Nacional" : "Pendiente";
 }
 
+type TipoAmbito = "region" | "zona" | "equipo";
+
+function esOpcionAmbitoOperativa(
+  tipo: TipoAmbito,
+  opcion: OpcionAmbitoUsuario,
+): boolean {
+  if (tipo === "region") return esEstadoSeleccionable(opcion.estado);
+  if (tipo === "zona") {
+    return opcion.estado === "activa" && opcion.estadoRegion === "activa";
+  }
+  return (
+    esEstadoSeleccionable(opcion.estado) &&
+    opcion.estadoIglesia === "activa" &&
+    opcion.estadoZona === "activa" &&
+    opcion.estadoRegion === "activa"
+  );
+}
+
+function sufijoOpcionAmbito(
+  tipo: TipoAmbito,
+  opcion: OpcionAmbitoUsuario,
+): string {
+  const base = sufijoEstadoOpcion(opcion.estado);
+  if (tipo === "zona" && opcion.estado === "activa" && opcion.estadoRegion !== "activa") {
+    return " (región inactiva)";
+  }
+  if (tipo === "equipo") {
+    if (opcion.estadoIglesia !== "activa") return `${base} (iglesia inactiva)`;
+    if (opcion.estadoZona !== "activa") return `${base} (zona inactiva)`;
+    if (opcion.estadoRegion !== "activa") return `${base} (región inactiva)`;
+  }
+  return base;
+}
+
 function opcionesAmbito(
   opciones: readonly OpcionAmbitoUsuario[],
   actualId: string,
+  tipo: TipoAmbito,
 ) {
   return opciones
     .filter(
       (opcion) =>
-        esEstadoSeleccionable(opcion.estado) || opcion.id === actualId,
+        esOpcionAmbitoOperativa(tipo, opcion) || opcion.id === actualId,
     )
     .map((opcion) => ({
       id: opcion.id,
-      etiqueta: `${opcion.nombre}${sufijoEstadoOpcion(opcion.estado)}`,
+      etiqueta: `${opcion.nombre}${sufijoOpcionAmbito(tipo, opcion)}`,
     }));
 }
 
 function esValorNoSeleccionable(
   opciones: readonly OpcionAmbitoUsuario[],
   actualId: string,
+  tipo: TipoAmbito,
 ): boolean {
   return opciones.some(
     (opcion) =>
-      opcion.id === actualId && !esEstadoSeleccionable(opcion.estado),
+      opcion.id === actualId && !esOpcionAmbitoOperativa(tipo, opcion),
   );
 }
 
@@ -135,14 +171,26 @@ function FormularioEdicionUsuario({
   const esCuentaPendiente = !usuario.rol && !usuario.eliminadoLogico;
   const requiereActivacionManual = !usuario.activo && !esCuentaPendiente;
 
-  const opcionesRegiones = opcionesAmbito(regiones, regionId);
-  const opcionesZonas = opcionesAmbito(zonas, zonaId);
-  const opcionesEquipos = opcionesAmbito(equipos, equipoId);
-  const regionActualNoSeleccionable = esValorNoSeleccionable(regiones, regionId);
-  const zonaActualNoSeleccionable = esValorNoSeleccionable(zonas, zonaId);
-  const equipoActualNoSeleccionable = esValorNoSeleccionable(equipos, equipoId);
+  const opcionesRegiones = opcionesAmbito(regiones, regionId, "region");
+  const opcionesZonas = opcionesAmbito(zonas, zonaId, "zona");
+  const opcionesEquipos = opcionesAmbito(equipos, equipoId, "equipo");
+  const regionActualNoSeleccionable = esValorNoSeleccionable(
+    regiones,
+    regionId,
+    "region",
+  );
+  const zonaActualNoSeleccionable = esValorNoSeleccionable(
+    zonas,
+    zonaId,
+    "zona",
+  );
+  const equipoActualNoSeleccionable = esValorNoSeleccionable(
+    equipos,
+    equipoId,
+    "equipo",
+  );
   const ayudaValorActual =
-    "El ámbito actual no está activo. Se conserva mientras no lo cambies; para cambiarlo elige una opción disponible.";
+    "El ámbito actual no está activo o depende de una estructura inactiva. Se conserva mientras no lo cambies; para cambiarlo elige una opción disponible.";
 
   return (
     <ActionForm

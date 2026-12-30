@@ -15,13 +15,37 @@ import { HOY_DEMO } from "@/lib/constantes";
 import type { Equipo, OpcionIglesia } from "@/lib/dominio";
 import { ESTADOS_EQUIPO, ETIQUETAS_ESTADO_EQUIPO } from "@/lib/etiquetas";
 import {
-  esEstadoSeleccionable,
+  motivoNoOperativo,
   sufijoEstadoOpcion,
 } from "@/lib/seleccion";
 import { actualizarEquipo, crearEquipo } from "@/server/actions/equipos";
 
 export interface FormularioEquipoProps {
   iglesias: OpcionIglesia[];
+}
+
+function motivoDeIglesia(iglesia: OpcionIglesia) {
+  return motivoNoOperativo({
+    iglesia: iglesia.estado,
+    zona: iglesia.estadoZona,
+    region: iglesia.estadoRegion,
+  });
+}
+
+function sufijoDeIglesia(iglesia: OpcionIglesia): string {
+  const motivo = motivoDeIglesia(iglesia);
+  switch (motivo) {
+    case null:
+      return "";
+    case "iglesia_inactiva":
+      return sufijoEstadoOpcion("inactiva");
+    case "zona_inactiva":
+      return " (zona inactiva)";
+    case "region_inactiva":
+      return " (región inactiva)";
+    default:
+      return "";
+  }
 }
 
 function opcionesDeIglesias(
@@ -31,12 +55,11 @@ function opcionesDeIglesias(
   return iglesias
     .filter(
       (iglesia) =>
-        esEstadoSeleccionable(iglesia.estado) ||
-        iglesia.id === iglesiaActualId,
+        motivoDeIglesia(iglesia) === null || iglesia.id === iglesiaActualId,
     )
     .map((iglesia) => ({
       valor: iglesia.id,
-      etiqueta: `${iglesia.nombre} · ${iglesia.zonaNombre} — ${iglesia.regionNombre}${sufijoEstadoOpcion(iglesia.estado)}`,
+      etiqueta: `${iglesia.nombre} · ${iglesia.zonaNombre} — ${iglesia.regionNombre}${sufijoDeIglesia(iglesia)}`,
     }));
 }
 
@@ -153,10 +176,12 @@ export function FormularioEdicionEquipo({
 }: FormularioEdicionEquipoProps) {
   const opcionesIglesias = opcionesDeIglesias(iglesias, equipo.iglesiaId);
   const opcionesEstado = opcionesDeEstados();
-  const iglesiaActualInactiva = iglesias.some(
-    (iglesia) =>
-      iglesia.id === equipo.iglesiaId && !esEstadoSeleccionable(iglesia.estado),
+  const iglesiaActual = iglesias.find(
+    (iglesia) => iglesia.id === equipo.iglesiaId,
   );
+  const motivoIglesiaActual = iglesiaActual
+    ? motivoDeIglesia(iglesiaActual)
+    : null;
 
   return (
     <ActionForm
@@ -188,9 +213,13 @@ export function FormularioEdicionEquipo({
           opciones={opcionesIglesias}
           defaultValue={equipo.iglesiaId}
           ayuda={
-            iglesiaActualInactiva
-              ? "La iglesia actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una iglesia activa."
-              : "El equipo pertenecerá a la zona y región de esta iglesia."
+            motivoIglesiaActual === "iglesia_inactiva"
+              ? "La iglesia actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una iglesia activa en una zona y región activas."
+              : motivoIglesiaActual === "zona_inactiva"
+                ? "La zona de la iglesia actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una iglesia activa en una zona y región activas."
+                : motivoIglesiaActual === "region_inactiva"
+                  ? "La región de la iglesia actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una iglesia activa en una zona y región activas."
+                  : "El equipo pertenecerá a la zona y región de esta iglesia."
           }
           className="sm:col-span-2"
         />

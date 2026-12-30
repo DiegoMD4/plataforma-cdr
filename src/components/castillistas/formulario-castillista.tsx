@@ -202,7 +202,7 @@ export function FormularioCastillista({
             placeholder="Selecciona un equipo…"
             opciones={opcionesEquipo}
             defaultValue={equipoInicial ?? ""}
-            ayuda="Solo se muestran los equipos dentro de tu ámbito."
+            ayuda="Solo se muestran los equipos operativos dentro de tu ámbito."
             className="sm:col-span-2"
             error={errores?.equipoId}
           />

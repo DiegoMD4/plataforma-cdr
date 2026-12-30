@@ -10,7 +10,11 @@ import { crearClienteSupabaseAdmin } from "@/lib/supabase/admin";
 import { requerirSesion } from "@/server/auth";
 import { esAdminNacional } from "@/server/authz";
 import { obtenerUsuarioAdministrable } from "@/server/queries/usuarios";
-import type { ResultadoUsuarioEdicion } from "@/lib/dominio";
+import type { EstadoActivo, EstadoEquipo, ResultadoUsuarioEdicion } from "@/lib/dominio";
+import {
+  descripcionMotivoNoOperativo,
+  motivoNoOperativo,
+} from "@/lib/seleccion";
 
 const esquemaRol = z.enum(["admin_nacional", "admin_regional", "admin_zonal", "lider_equipo", "supervisor_nacional"]);
 const esquemaActualizar = z.object({
@@ -42,22 +46,66 @@ async function validarAmbito(datos: z.infer<typeof esquemaActualizar>): Promise<
   }
   if (datos.rol === "admin_zonal") {
     if (!datos.zonaId) return "Selecciona la zona para ese rol.";
-    const { data: zona } = await admin.from("zonas").select("id,estado").eq("id", datos.zonaId).maybeSingle();
+    const { data: zona } = await admin
+      .from("zonas")
+      .select("id,estado,region_id")
+      .eq("id", datos.zonaId)
+      .maybeSingle();
     if (!zona) return "La zona seleccionada no existe.";
-    if (zona.estado !== "activa") {
+    const { data: region } = await admin
+      .from("regiones")
+      .select("estado")
+      .eq("id", zona.region_id)
+      .maybeSingle();
+    const motivo = motivoNoOperativo({
+      zona: zona.estado as EstadoActivo,
+      region: (region?.estado as EstadoActivo | undefined) ?? "inactiva",
+    });
+    if (motivo) {
       const { data: actual } = await admin.from("usuarios").select("zona_id").eq("id", datos.usuarioId).maybeSingle();
-      if (actual?.zona_id !== datos.zonaId) return "La zona seleccionada está inactiva. Elige una zona activa.";
+      if (actual?.zona_id !== datos.zonaId) {
+        return motivo === "zona_inactiva"
+          ? "La zona seleccionada está inactiva. Elige una zona activa."
+          : "La región de la zona seleccionada está inactiva. Elige una zona de una región activa.";
+      }
     }
     return null;
   }
   if (datos.rol === "lider_equipo") {
     if (!datos.equipoId) return "Selecciona el equipo para ese rol.";
-    const { data: equipo } = await admin.from("equipos").select("id,estado").eq("id", datos.equipoId).maybeSingle();
+    const { data: equipo } = await admin
+      .from("equipos")
+      .select("id,estado,iglesia_id")
+      .eq("id", datos.equipoId)
+      .maybeSingle();
     if (!equipo) return "El equipo seleccionado no existe.";
-    if (equipo.estado !== "activo" && equipo.estado !== "en_formacion") {
+    const { data: iglesia } = await admin
+      .from("iglesias")
+      .select("estado,zona_id")
+      .eq("id", equipo.iglesia_id)
+      .maybeSingle();
+    const { data: zona } = await admin
+      .from("zonas")
+      .select("estado,region_id")
+      .eq("id", iglesia?.zona_id ?? "")
+      .maybeSingle();
+    const { data: region } = await admin
+      .from("regiones")
+      .select("estado")
+      .eq("id", zona?.region_id ?? "")
+      .maybeSingle();
+    const motivo = motivoNoOperativo({
+      equipo: equipo.estado as EstadoEquipo,
+      iglesia: (iglesia?.estado as EstadoActivo | undefined) ?? "inactiva",
+      zona: (zona?.estado as EstadoActivo | undefined) ?? "inactiva",
+      region: (region?.estado as EstadoActivo | undefined) ?? "inactiva",
+    });
+    if (motivo) {
       const { data: actual } = await admin.from("usuarios").select("equipo_id").eq("id", datos.usuarioId).maybeSingle();
       if (actual?.equipo_id !== datos.equipoId) {
-        return "El equipo seleccionado está inactivo o suspendido. Elige un equipo activo o en formación.";
+        return motivo === "equipo_inactivo"
+          ? "El equipo seleccionado está inactivo o suspendido. Elige un equipo activo o en formación."
+          : `El equipo seleccionado no es operativo: ${descripcionMotivoNoOperativo(motivo)}. Elige un equipo con estructura activa.`;
       }
     }
     return null;

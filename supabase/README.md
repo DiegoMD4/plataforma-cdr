@@ -1,41 +1,97 @@
-# Supabase local setup
+# Supabase y migraciones
 
-1. Create `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-2. Run `schema.sql` from the Supabase SQL Editor to create the tables and types (if not already done).
-3. Create the first account in Supabase Dashboard → Authentication → Users. Set the email and password there; do not paste the password into the repository or chat.
-4. In `crear-admin-inicial.sql`, replace the name and email markers with that account's details and run the file from the SQL Editor. It creates the initial `admin_nacional` app profile.
-5. Run `rls.sql` from the SQL Editor. It enables row level security and allows authenticated, in-scope reads.
-6. Run `acciones-reportes.sql`, `acciones-organizacion.sql`, `acciones-estructura.sql`, `gestion-estructura.sql` and `gestion-castillistas.sql` to create the transactional RPCs used by the Server Actions.
-7. Run `seed.sql` to add catalogs, the illustrative non-official rubric, and the current open period plus the last eleven closed periods.
-8. Sign in at `/login` using the created account, then use **Estructura → Administrar estructura** to create and manage regions, zones, churches and teams.
+El esquema, RLS y las RPC de CDR Connect se versionan con las migraciones de Supabase CLI. La fuente de verdad es `supabase/migrations/`; no aplicar cambios de esquema directamente desde el SQL Editor.
 
-## Public registration
+## Archivos
 
-1. Apply `registro-usuarios.sql` to an existing database (new databases get the same changes from `schema.sql`).
-2. Set `SUPABASE_SECRET_KEY` on the server only (or the legacy `SUPABASE_SERVICE_ROLE_KEY`). Never prefix it with `NEXT_PUBLIC_` or expose it in client code.
-3. New registrations at `/registro` create an inactive profile without a role. A national administrator must assign its role and matching scope, then activate it before sign-in is allowed.
-4. Registration only rejects emails belonging to active accounts. If an inactive or logically deleted profile already used the requested email, registration keeps that profile for history and changes only the old Supabase Auth identity's email to an `.invalid` address. It does not reactivate that account. A new Auth identity and pending profile are created for the submitted email.
-5. Supabase Auth stores the password hash; the application never writes the password to `usuarios`.
+- `supabase/migrations/20260101000000_esquema_base.sql`: esquema completo, RLS, RPC y funciones vigentes al adoptar migraciones. No editar.
+- `supabase/seed.sql`: catálogos, períodos y rúbrica demo no oficial. Se carga automáticamente en `db reset` local; no forma parte de las migraciones.
+- `supabase/crear-admin-inicial.sql`: paso manual único para crear el perfil del primer administrador nacional. No es una migración.
+- `supabase/config.jsonc`: configuración del proyecto Supabase local.
+- `database.dbml`: solo diagrama; no ejecutar como SQL.
 
-## User administration
+## Adoptar migraciones en el proyecto remoto existente (una sola vez)
 
-Apply `gestion-usuarios.sql` after `registro-usuarios.sql` on an existing database. The **Usuarios** module is available only to `admin_nacional`. It assigns role and scope, activates accounts, and marks accounts as logically deleted. Logical deletion can be reversed by reactivating the account; physical deletion is not offered for now. If the old email has already been reused, reactivation is rejected because Supabase Auth cannot attach it to two identities. Existing inactive profiles with an assigned role are migrated as logically deleted; pending profiles without a role remain pending. The schema keeps event history safe with the user reference set to null if a profile is ever removed.
+La base remota ya tiene aplicado todo el contenido de la migración base. **No** hay que ejecutarla de nuevo: solo registrarla como aplicada.
 
-## Structure management
+```bash
+npx supabase login
+npx supabase link --project-ref bzfnkscvkpxaivofbwvg
+npx supabase migration repair --status applied --remote 20260101000000
+npx supabase migration list --remote
+```
 
-Apply `gestion-estructura.sql` after `acciones-estructura.sql` (and the other action files) on an existing database. It adds RPCs to edit and activate/deactivate regions, zones, churches and teams, and replaces the creation RPCs so they reject inactive parents. Records are never physically deleted, and deactivating a parent does not cascade to its children. Only `admin_nacional` manages regions, zones and churches; national, regional and zonal administrators can edit teams and change their status within their scope.
+Si la CLI pide la contraseña de la base de datos, está en Supabase Dashboard → Project Settings → Database. No guardar esa contraseña en el repositorio.
 
-## Castillista status
+Al terminar, `20260101000000` debe aparecer tanto en la columna local como en la remota. Desde ahí, `db push` solo intentará aplicar migraciones nuevas.
 
-Apply `gestion-castillistas.sql` after `rls.sql` and `acciones-organizacion.sql` on an existing database. It adds `cdr_cambiar_estado_castillista`, which only changes `castillistas.estado` and keeps memberships and history intact. National, regional and zonal administrators and team leaders can activate/deactivate castillistas within their scope; the national supervisor remains read-only. Records are never physically deleted.
+## Cambios futuros
 
-## Password recovery
+1. Crear la migración:
+   ```bash
+   npx supabase migration new nombre_descriptivo
+   ```
+2. Escribir el SQL en el archivo nuevo y actualizar el código de la aplicación.
+3. Probar en local (requiere Docker):
+   ```bash
+   npx supabase start
+   npx supabase db reset
+   ```
+   `db reset` aplica todas las migraciones en orden y luego `seed.sql`.
+4. Revisar qué se aplicará en remoto:
+   ```bash
+   npx supabase db push --dry-run --remote
+   ```
+5. Aplicar en remoto:
+   ```bash
+   npx supabase db push --remote
+   ```
 
-1. Set `NEXT_PUBLIC_SITE_URL` to the app's origin (for local development, `http://localhost:3000`).
-2. In Supabase Authentication → URL Configuration, add `<site-origin>/auth/callback` to **Redirect URLs** and set the Site URL to the same app origin.
-3. Configure an SMTP provider in Supabase Auth for reliable delivery. The app uses `/recuperar-contrasena`, `/auth/callback`, and `/restablecer-contrasena`.
-4. The recovery request always shows a generic response. The email link creates a short-lived Supabase session, and the user must confirm the new password before it is saved.
+Reglas:
 
-`schema.sql` is the base schema and was run separately. `database.dbml` is only for diagramming and must not be executed as SQL.
+- No editar una migración ya aplicada; los cambios nuevos van en otra migración.
+- No ejecutar migraciones a mano en el SQL Editor: así no quedan registradas en `supabase_migrations.schema_migrations`.
+- Si se confirma que una migración ya se ejecutó manualmente, reparar el historial con `migration repair --status applied --remote <version>` en lugar de volver a ejecutarla.
 
-The `.env.local` values stay local and must never be committed. File uploads remain mocked pending the Storage vs R2 decision.
+## Base local desde cero
+
+```bash
+npx supabase start
+npx supabase db reset
+```
+
+Esto crea las tablas, RLS y RPC desde `supabase/migrations/` y carga `supabase/seed.sql`.
+
+## Primer administrador
+
+1. Crear la cuenta en Supabase Dashboard → Authentication → Users con correo y contraseña. No pegar la contraseña en el repositorio ni en el chat.
+2. En `crear-admin-inicial.sql`, reemplazar los marcadores de nombre y correo y ejecutarlo en el SQL Editor. Crea el perfil `admin_nacional` inicial.
+3. Configurar `.env.local` con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+
+## Registro público
+
+- El alta pública crea perfiles inactivos sin rol. Un administrador nacional asigna rol y ámbito, y luego activa la cuenta antes de permitir el acceso.
+- El registro solo rechaza correos de cuentas activas. Si el correo pertenece a un perfil inactivo o eliminado lógicamente, se conserva ese perfil y se libera su identidad Auth cambiando el correo anterior a una dirección `.invalid`.
+- `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY` legado) se usa solo en servidor para crear identidades Auth, validar cuentas activas y liberar correos. Nunca debe llevar prefijo `NEXT_PUBLIC_`.
+- Supabase Auth guarda el hash de la contraseña; la aplicación nunca escribe contraseñas en `usuarios`.
+
+## Administración de usuarios
+
+El módulo **Usuarios** está disponible solo para `admin_nacional`. Asigna rol y ámbito, activa cuentas y marca cuentas como eliminadas lógicamente. La baja lógica es reversible mediante reactivación; no hay borrado físico por ahora. Si el correo antiguo ya fue reutilizado, la reactivación se rechaza porque Supabase Auth no puede asociarlo a dos identidades. Los perfiles inactivos con rol del modelo anterior se migraron como eliminados lógicamente; los perfiles pendientes sin rol siguen pendientes. El historial de eventos se conserva con la referencia al usuario en `null` si un perfil llegara a eliminarse.
+
+## Gestión de estructura
+
+Los registros nunca se eliminan físicamente: se activan o desactivan. Desactivar un padre no cambia el estado de sus hijos; los descendientes bajo un ancestro inactivo quedan no operativos y se bloquean nuevas altas, reasignaciones, castillistas, actividades y envíos en esa rama. Solo `admin_nacional` gestiona regiones, zonas e iglesias; administradores nacional, regional y zonal editan equipos y cambian su estado dentro de su ámbito. Las reglas viven en la migración base y en `src/server/estructura-operativa.ts`.
+
+## Estado de castillistas
+
+`cdr_cambiar_estado_castillista` solo cambia `castillistas.estado` y conserva membresías e historial. Pueden usarla administradores nacionales, regionales y zonales y líderes de equipo dentro de su ámbito; el supervisor nacional solo consulta. No se elimina físicamente ningún castillista.
+
+## Recuperación de contraseña
+
+1. Definir `NEXT_PUBLIC_SITE_URL` con el origen de la aplicación (en desarrollo local, `http://localhost:3000`).
+2. En Supabase Authentication → URL Configuration, agregar `<origen>/auth/callback` a **Redirect URLs** y fijar el Site URL con el mismo origen.
+3. Configurar un proveedor SMTP en Supabase Auth para la entrega confiable del correo. La aplicación usa `/recuperar-contrasena`, `/auth/callback` y `/restablecer-contrasena`.
+4. La solicitud de recuperación siempre muestra una respuesta genérica. El enlace crea una sesión temporal y el usuario debe confirmar la nueva contraseña antes de guardarla.
+
+Los valores de `.env.local` son locales y nunca deben subirse al repositorio. La carga de archivos sigue simulada mientras se decide entre Supabase Storage y Cloudflare R2.

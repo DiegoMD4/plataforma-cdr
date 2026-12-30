@@ -10,9 +10,11 @@ import { HOY_DEMO } from "@/lib/constantes";
 import { CARGOS } from "@/lib/etiquetas";
 import { edad } from "@/lib/formato";
 import type { Cargo } from "@/lib/dominio";
+import { descripcionMotivoNoOperativo } from "@/lib/seleccion";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
 import { requerirSesion } from "../auth";
 import { puedeGestionarCastillistas } from "../authz";
+import { obtenerMotivoEquipo } from "../estructura-operativa";
 
 const fechaISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -61,6 +63,13 @@ export async function crearCastillista(
   if (!parsed.success) return { ok: false, message: "Revisa los campos marcados antes de guardar al castillista.", errors: erroresDeCampos(parsed.error.issues) };
   if (parsed.data.fechaIngreso < parsed.data.fechaNacimiento) {
     return { ok: false, message: "La fecha de ingreso no puede ser anterior a la fecha de nacimiento.", errors: { fechaIngreso: "La fecha de ingreso es anterior al nacimiento." } };
+  }
+  const motivo = await obtenerMotivoEquipo(parsed.data.equipoId);
+  if (motivo) {
+    return {
+      ok: false,
+      message: `No se puede registrar castillistas: ${descripcionMotivoNoOperativo(motivo)}.`,
+    };
   }
 
   const supabase = await crearClienteSupabaseServidor();

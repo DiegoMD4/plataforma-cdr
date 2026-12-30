@@ -6,7 +6,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { esEstadoSeleccionable } from "@/lib/seleccion";
+import { motivoNoOperativo } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { puedeCrearEquipos } from "@/server/authz";
 import { listarIglesiasEnAlcance } from "@/server/queries/organizacion";
@@ -22,8 +22,13 @@ export default async function NuevoEquipoPage() {
     redirect("/equipos");
   }
 
-  const iglesias = (await listarIglesiasEnAlcance(sesion)).filter((iglesia) =>
-    esEstadoSeleccionable(iglesia.estado),
+  const iglesias = (await listarIglesiasEnAlcance(sesion)).filter(
+    (iglesia) =>
+      motivoNoOperativo({
+        iglesia: iglesia.estado,
+        zona: iglesia.estadoZona,
+        region: iglesia.estadoRegion,
+      }) === null,
   );
 
   return (
@@ -42,7 +47,7 @@ export default async function NuevoEquipoPage() {
       {iglesias.length === 0 ? (
         <EmptyState
           titulo="No hay iglesias disponibles en tu ámbito"
-          descripcion="Para registrar un equipo necesitas al menos una iglesia dentro de tu ámbito organizativo. Solicita la configuración al administrador nacional."
+          descripcion="Para registrar un equipo necesitas al menos una iglesia activa cuya zona y región también estén activas dentro de tu ámbito organizativo. Solicita la configuración al administrador nacional."
         />
       ) : (
         <Card>

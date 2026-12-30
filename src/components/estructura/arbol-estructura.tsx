@@ -57,6 +57,17 @@ function PillEstadoActivo({ estado }: { estado: EstadoActivo }) {
   );
 }
 
+function PillPadreInactivo() {
+  return (
+    <span
+      className="arbol-pill arbol-pill-aviso"
+      title="Este registro depende de un nivel superior inactivo y no es operativo"
+    >
+      Padre inactivo
+    </span>
+  );
+}
+
 function PillEstadoEquipo({ estado }: { estado: EstadoEquipo }) {
   return (
     <span className={cn("arbol-pill", CLASES_ESTADO_EQUIPO[estado])}>
@@ -118,8 +129,10 @@ function VacioNivel({ texto }: { texto: string }) {
 
 function TarjetaEquipo({
   equipo,
+  padreInactivo,
 }: {
   equipo: IglesiasEnZona["equipos"][number];
+  padreInactivo: boolean;
 }) {
   const lider =
     equipo.liderNombre && equipo.liderNombre !== "Sin asignar"
@@ -144,12 +157,21 @@ function TarjetaEquipo({
           {equipo.codigo} · {lider}
         </span>
       </span>
-      <PillEstadoEquipo estado={equipo.estado} />
+      <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        {padreInactivo ? <PillPadreInactivo /> : null}
+        <PillEstadoEquipo estado={equipo.estado} />
+      </span>
     </Link>
   );
 }
 
-function TarjetaIglesia({ iglesia }: { iglesia: Iglesia }) {
+function TarjetaIglesia({
+  iglesia,
+  padreInactivo,
+}: {
+  iglesia: Iglesia;
+  padreInactivo: boolean;
+}) {
   const ubicacion =
     [iglesia.municipio, iglesia.departamento].filter(Boolean).join(", ") ||
     "Ubicación sin registrar";
@@ -185,7 +207,10 @@ function TarjetaIglesia({ iglesia }: { iglesia: Iglesia }) {
           </p>
         </div>
       </div>
-      <PillEstadoActivo estado={iglesia.estado} />
+      <div className="flex flex-wrap items-center gap-1.5">
+        {padreInactivo ? <PillPadreInactivo /> : null}
+        <PillEstadoActivo estado={iglesia.estado} />
+      </div>
     </article>
   );
 }
@@ -193,9 +218,11 @@ function TarjetaIglesia({ iglesia }: { iglesia: Iglesia }) {
 function TarjetaZona({
   zona,
   iglesias,
+  regionInactiva,
 }: {
   zona: Zona;
   iglesias: IglesiasEnZona[];
+  regionInactiva: boolean;
 }) {
   const [abierta, setAbierta] = useState(true);
   const idCuerpo = useId();
@@ -216,6 +243,7 @@ function TarjetaZona({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {regionInactiva ? <PillPadreInactivo /> : null}
           <PillEstadoActivo estado={zona.estado} />
           <span className="arbol-pill arbol-pill-conteo">
             {pluralizar(totalEquipos, "equipo", "equipos")}
@@ -237,24 +265,37 @@ function TarjetaZona({
             <VacioNivel texto="Sin iglesias registradas" />
           ) : (
             <ul className="arbol-ramas">
-              {iglesias.map(({ iglesia, equipos }) => (
-                <li key={iglesia.id}>
-                  <TarjetaIglesia iglesia={iglesia} />
-                  {equipos.length === 0 ? (
-                    <p className="arbol-vacio arbol-subvacio">
-                      Sin equipos registrados
-                    </p>
-                  ) : (
-                    <ul className="arbol-ramas arbol-sublista">
-                      {equipos.map((equipo) => (
-                        <li key={equipo.id}>
-                          <TarjetaEquipo equipo={equipo} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              ))}
+              {iglesias.map(({ iglesia, equipos }) => {
+                const iglesiaPadreInactivo =
+                  zona.estado !== "activa" || regionInactiva;
+                return (
+                  <li key={iglesia.id}>
+                    <TarjetaIglesia
+                      iglesia={iglesia}
+                      padreInactivo={iglesiaPadreInactivo}
+                    />
+                    {equipos.length === 0 ? (
+                      <p className="arbol-vacio arbol-subvacio">
+                        Sin equipos registrados
+                      </p>
+                    ) : (
+                      <ul className="arbol-ramas arbol-sublista">
+                        {equipos.map((equipo) => (
+                          <li key={equipo.id}>
+                            <TarjetaEquipo
+                              equipo={equipo}
+                              padreInactivo={
+                                iglesia.estado !== "activa" ||
+                                iglesiaPadreInactivo
+                              }
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -308,7 +349,11 @@ function TarjetaRegion({ region }: { region: ArbolRegion }) {
             <ul className="arbol-ramas">
               {zonas.map(({ zona, iglesias }) => (
                 <li key={zona.id}>
-                  <TarjetaZona zona={zona} iglesias={iglesias} />
+                  <TarjetaZona
+                    zona={zona}
+                    iglesias={iglesias}
+                    regionInactiva={datos.estado !== "activa"}
+                  />
                 </li>
               ))}
             </ul>

@@ -11,6 +11,7 @@ import {
   EstadoReporteBadge,
   type TonoBadge,
 } from "@/components/ui/badge";
+import { AvisoEquipoNoOperativo } from "@/components/equipos/aviso-equipo-no-operativo";
 import { DialogoEditarEquipo } from "@/components/equipos/dialogo-editar-equipo";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -25,7 +26,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import type { Cargo } from "@/lib/dominio";
 import { ETIQUETAS_CARGO } from "@/lib/etiquetas";
 import { CLASE_ACCION_OVERLAY } from "@/lib/estilos-tabla";
-import { esEstadoSeleccionable } from "@/lib/seleccion";
+import { motivoNoOperativo } from "@/lib/seleccion";
 import {
   formatearFecha,
   formatearNumero,
@@ -81,8 +82,14 @@ export default async function EquipoDetallePage({
     reportes,
   } = detalle;
 
+  const motivoEquipo = motivoNoOperativo({
+    equipo: equipo.estado,
+    iglesia: iglesia.estado,
+    zona: zona.estado,
+    region: region.estado,
+  });
   const puedeAgregarCastillista =
-    esEstadoSeleccionable(equipo.estado) &&
+    motivoEquipo === null &&
     puedeCrearCastillista(sesion.usuario, equipo.id);
   const puedeEditar = puedeEditarEquipos(sesion.usuario);
   const iglesiasOpciones = puedeEditar
@@ -131,6 +138,20 @@ export default async function EquipoDetallePage({
           </>
         }
       />
+
+      {motivoEquipo ? (
+        <AvisoEquipoNoOperativo
+          motivo={motivoEquipo}
+          equipo={equipo.nombre}
+          iglesia={iglesia.nombre}
+          zona={zona.nombre}
+          region={region.nombre}
+        >
+          Mientras el equipo no sea operativo, no se pueden registrar nuevos
+          castillistas ni operar con actividades y reportes nuevos. El
+          historial y los reportes existentes siguen consultándose.
+        </AvisoEquipoNoOperativo>
+      ) : null}
 
       <section
         aria-label="Indicadores del equipo"

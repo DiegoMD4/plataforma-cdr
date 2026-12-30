@@ -185,10 +185,14 @@ export async function listarZonas(_sesion: Sesion): Promise<ZonaGestion[]> {
   const [zonas, regiones] = await Promise.all([cargarZonas(), cargarRegiones()]);
   const regionPorId = new Map(regiones.map((region) => [region.id, region]));
   return zonas
-    .map((zona) => ({
-      ...zona,
-      regionNombre: regionPorId.get(zona.regionId)?.nombre ?? "",
-    }))
+    .map((zona) => {
+      const region = regionPorId.get(zona.regionId);
+      return {
+        ...zona,
+        regionNombre: region?.nombre ?? "",
+        estadoRegion: region?.estado ?? "inactiva" as const,
+      };
+    })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 }
 
@@ -220,6 +224,9 @@ export async function listarOpcionesEquipos(
         iglesiaNombre: iglesia.nombre,
         zonaNombre: zona.nombre,
         regionNombre: region.nombre,
+        estadoIglesia: iglesia.estado,
+        estadoZona: zona.estado,
+        estadoRegion: region.estado,
       }];
     })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -251,6 +258,8 @@ export async function listarIglesiasEnAlcance(
         regionId: region.id,
         regionNombre: region.nombre,
         estado: iglesia.estado,
+        estadoZona: zona.estado,
+        estadoRegion: region.estado,
       }];
     })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
@@ -279,6 +288,8 @@ export async function listarIglesiasGestion(
         zonaNombre: zona.nombre,
         regionId: region.id,
         regionNombre: region.nombre,
+        estadoZona: zona.estado,
+        estadoRegion: region.estado,
       }];
     })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));

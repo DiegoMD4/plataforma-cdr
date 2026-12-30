@@ -230,6 +230,9 @@ export interface OpcionAmbitoUsuario {
   codigo: string;
   padreId?: string;
   estado: EstadoActivo | EstadoEquipo;
+  estadoIglesia?: EstadoActivo;
+  estadoZona?: EstadoActivo;
+  estadoRegion?: EstadoActivo;
 }
 
 export type EstadoUsuarioFiltro =
@@ -325,16 +328,22 @@ export interface OpcionEquipo {
   iglesiaNombre: string;
   zonaNombre: string;
   regionNombre: string;
+  estadoIglesia: EstadoActivo;
+  estadoZona: EstadoActivo;
+  estadoRegion: EstadoActivo;
 }
 
 export interface ZonaGestion extends Zona {
   regionNombre: string;
+  estadoRegion: EstadoActivo;
 }
 
 export interface IglesiaGestion extends Iglesia {
   zonaNombre: string;
   regionId: string;
   regionNombre: string;
+  estadoZona: EstadoActivo;
+  estadoRegion: EstadoActivo;
 }
 
 export interface OpcionIglesia {
@@ -346,6 +355,8 @@ export interface OpcionIglesia {
   regionId: string;
   regionNombre: string;
   estado: EstadoActivo;
+  estadoZona: EstadoActivo;
+  estadoRegion: EstadoActivo;
 }
 
 export interface ReporteResumen {

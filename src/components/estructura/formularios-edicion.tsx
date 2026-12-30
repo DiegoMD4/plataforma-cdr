@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/ui/action-form";
 import type { IglesiaGestion, Region, ZonaGestion } from "@/lib/dominio";
 import {
   esEstadoSeleccionable,
+  motivoNoOperativo,
   sufijoEstadoOpcion,
 } from "@/lib/seleccion";
 import {
@@ -176,16 +177,34 @@ export function FormularioIglesia({
   const opcionesZonas = zonas
     .filter(
       (zona) =>
-        esEstadoSeleccionable(zona.estado) || zona.id === iglesia.zonaId,
+        motivoNoOperativo({
+          zona: zona.estado,
+          region: zona.estadoRegion,
+        }) === null || zona.id === iglesia.zonaId,
     )
-    .map((zona) => ({
-      valor: zona.id,
-      etiqueta: `${zona.nombre} · ${zona.regionNombre}${sufijoEstadoOpcion(zona.estado)}`,
-    }));
-  const zonaActualInactiva = zonas.some(
-    (zona) =>
-      zona.id === iglesia.zonaId && !esEstadoSeleccionable(zona.estado),
-  );
+    .map((zona) => {
+      const motivo = motivoNoOperativo({
+        zona: zona.estado,
+        region: zona.estadoRegion,
+      });
+      const sufijo =
+        motivo === "zona_inactiva"
+          ? sufijoEstadoOpcion("inactiva")
+          : motivo === "region_inactiva"
+            ? " (región inactiva)"
+            : "";
+      return {
+        valor: zona.id,
+        etiqueta: `${zona.nombre} · ${zona.regionNombre}${sufijo}`,
+      };
+    });
+  const zonaActual = zonas.find((zona) => zona.id === iglesia.zonaId);
+  const motivoZonaActual = zonaActual
+    ? motivoNoOperativo({
+        zona: zonaActual.estado,
+        region: zonaActual.estadoRegion,
+      })
+    : null;
 
   return (
     <ActionForm
@@ -206,9 +225,11 @@ export function FormularioIglesia({
           opciones={opcionesZonas}
           defaultValue={iglesia.zonaId}
           ayuda={
-            zonaActualInactiva
-              ? "La zona actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una zona activa."
-              : undefined
+            motivoZonaActual === "zona_inactiva"
+              ? "La zona actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una zona activa en una región activa."
+              : motivoZonaActual === "region_inactiva"
+                ? "La región de la zona actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una zona activa en una región activa."
+                : undefined
           }
           className="sm:col-span-2"
         />

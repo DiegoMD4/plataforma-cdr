@@ -6,9 +6,16 @@ import { z } from "zod";
 import type { ResultadoAccion, ResultadoCreacion } from "@/lib/acciones";
 import { erroresDeCampos } from "@/lib/acciones";
 import type { Iglesia, Region, Zona } from "@/lib/dominio";
+import { mensajeAsignacionNoPermitida } from "@/lib/seleccion";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
 import { requerirSesion } from "../auth";
 import { puedeGestionarEstructura } from "../authz";
+import {
+  obtenerMotivoCadenaZona,
+  obtenerMotivoReasignacionIglesia,
+  obtenerMotivoReasignacionZona,
+  obtenerMotivoRegion,
+} from "../estructura-operativa";
 
 const codigo = z.string().trim().min(3, "El código debe tener al menos 3 caracteres.").max(30);
 const nombre = z.string().trim().min(2).max(160);
@@ -145,6 +152,8 @@ export async function crearZona(formData: FormData): Promise<ResultadoCreacion<Z
     descripcion: formData.get("descripcion") ?? "", responsable: formData.get("responsable") ?? "",
   });
   if (!parsed.success) return { ok: false, message: "Revisa los campos de la zona.", errors: erroresDeCampos(parsed.error.issues) };
+  const motivo = await obtenerMotivoRegion(parsed.data.regionId);
+  if (motivo) return { ok: false, message: mensajeAsignacionNoPermitida(motivo) };
   const supabase = await crearClienteSupabaseServidor();
   const { data, error } = await supabase.rpc("cdr_crear_zona", {
     p_region_id: parsed.data.regionId,
@@ -188,6 +197,8 @@ export async function actualizarZona(_estado: ResultadoAccion, formData: FormDat
     descripcion: formData.get("descripcion") ?? "", responsable: formData.get("responsable") ?? "",
   });
   if (!parsed.success) return { ok: false, message: "Revisa los campos de la zona.", errors: erroresDeCampos(parsed.error.issues) };
+  const motivo = await obtenerMotivoReasignacionZona(parsed.data.zonaId, parsed.data.regionId);
+  if (motivo) return { ok: false, message: mensajeAsignacionNoPermitida(motivo) };
   const supabase = await crearClienteSupabaseServidor();
   const { error } = await supabase.rpc("cdr_actualizar_zona", {
     p_zona_id: parsed.data.zonaId,
@@ -243,6 +254,8 @@ export async function crearIglesia(formData: FormData): Promise<ResultadoCreacio
     telefono: formData.get("telefono") ?? "", email: formData.get("email") ?? "",
   });
   if (!parsed.success) return { ok: false, message: "Revisa los campos de la iglesia.", errors: erroresDeCampos(parsed.error.issues) };
+  const motivo = await obtenerMotivoCadenaZona(parsed.data.zonaId);
+  if (motivo) return { ok: false, message: mensajeAsignacionNoPermitida(motivo) };
   const supabase = await crearClienteSupabaseServidor();
   const { data, error } = await supabase.rpc("cdr_crear_iglesia", {
     p_zona_id: parsed.data.zonaId,
@@ -300,6 +313,8 @@ export async function actualizarIglesia(_estado: ResultadoAccion, formData: Form
     telefono: formData.get("telefono") ?? "", email: formData.get("email") ?? "",
   });
   if (!parsed.success) return { ok: false, message: "Revisa los campos de la iglesia.", errors: erroresDeCampos(parsed.error.issues) };
+  const motivo = await obtenerMotivoReasignacionIglesia(parsed.data.iglesiaId, parsed.data.zonaId);
+  if (motivo) return { ok: false, message: mensajeAsignacionNoPermitida(motivo) };
   const supabase = await crearClienteSupabaseServidor();
   const { error } = await supabase.rpc("cdr_actualizar_iglesia", {
     p_iglesia_id: parsed.data.iglesiaId,

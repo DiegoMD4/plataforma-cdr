@@ -9,9 +9,14 @@ import { erroresDeCampos } from "@/lib/acciones";
 import { HOY_DEMO } from "@/lib/constantes";
 import { ESTADOS_EQUIPO } from "@/lib/etiquetas";
 import type { EstadoEquipo } from "@/lib/dominio";
+import { mensajeAsignacionNoPermitida } from "@/lib/seleccion";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
 import { requerirSesion } from "../auth";
 import { puedeCrearEquipos, puedeEditarEquipos } from "../authz";
+import {
+  obtenerMotivoCadenaIglesia,
+  obtenerMotivoReasignacionEquipo,
+} from "../estructura-operativa";
 
 const fechaISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -51,6 +56,9 @@ export async function crearEquipo(
     observaciones: formData.get("observaciones") ?? "",
   });
   if (!parsed.success) return { ok: false, message: "Revisa los campos marcados antes de guardar el equipo.", errors: erroresDeCampos(parsed.error.issues) };
+
+  const motivo = await obtenerMotivoCadenaIglesia(parsed.data.iglesiaId);
+  if (motivo) return { ok: false, message: mensajeAsignacionNoPermitida(motivo) };
 
   const supabase = await crearClienteSupabaseServidor();
   const { data, error } = await supabase.rpc("cdr_crear_equipo", {
@@ -116,6 +124,9 @@ export async function actualizarEquipo(
       errors: erroresDeCampos(parsed.error.issues),
     };
   }
+
+  const motivo = await obtenerMotivoReasignacionEquipo(parsed.data.equipoId, parsed.data.iglesiaId);
+  if (motivo) return { ok: false, message: mensajeAsignacionNoPermitida(motivo) };
 
   const supabase = await crearClienteSupabaseServidor();
   const { error } = await supabase.rpc("cdr_actualizar_equipo", {

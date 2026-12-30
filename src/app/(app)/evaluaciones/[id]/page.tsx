@@ -6,6 +6,7 @@ import {
   FileText,
 } from "lucide-react";
 
+import { AvisoEquipoNoOperativo } from "@/components/equipos/aviso-equipo-no-operativo";
 import { ActionForm } from "@/components/ui/action-form";
 import { Aviso, AvisoRubricaDemo } from "@/components/ui/aviso";
 import {
@@ -22,6 +23,7 @@ import { ProgressBar } from "@/components/ui/progress-bar";
 import { Table, Td, Th } from "@/components/ui/table";
 import { GUIA_ESTADO_REPORTE } from "@/lib/etiquetas";
 import { formatearFechaLarga, formatearFechaHora } from "@/lib/formato";
+import { motivoNoOperativo } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { puedePublicarEvaluacion } from "@/server/authz";
 import { publicarEvaluacion } from "@/server/actions/evaluaciones";
@@ -59,6 +61,12 @@ export default async function EvaluacionDetallePage({
 
   const puedePublicar = puedePublicarEvaluacion(usuario, evaluacion.equipoId);
   const observaciones = evaluacion.observaciones.trim();
+  const motivoEquipo = motivoNoOperativo({
+    equipo: equipo.estado,
+    iglesia: iglesia.estado,
+    zona: zona.estado,
+    region: region.estado,
+  });
 
   return (
     <div className="space-y-6">
@@ -88,6 +96,19 @@ export default async function EvaluacionDetallePage({
           </>
         }
       />
+
+      {motivoEquipo ? (
+        <AvisoEquipoNoOperativo
+          motivo={motivoEquipo}
+          equipo={equipo.nombre}
+          iglesia={iglesia.nombre}
+          zona={zona.nombre}
+          region={region.nombre}
+        >
+          La revisión y publicación de evaluaciones existentes siguen
+          disponibles.
+        </AvisoEquipoNoOperativo>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

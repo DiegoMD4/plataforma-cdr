@@ -8,7 +8,7 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { esEstadoSeleccionable } from "@/lib/seleccion";
+import { motivoNoOperativo } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
 
@@ -39,8 +39,14 @@ export default async function NuevoCastillistaPage({
   const params = await searchParams;
   const equipoIdParam = primerValor(params.equipoId);
 
-  const opciones = (await listarOpcionesEquipos(sesion)).filter((opcion) =>
-    esEstadoSeleccionable(opcion.estado),
+  const opciones = (await listarOpcionesEquipos(sesion)).filter(
+    (opcion) =>
+      motivoNoOperativo({
+        equipo: opcion.estado,
+        iglesia: opcion.estadoIglesia,
+        zona: opcion.estadoZona,
+        region: opcion.estadoRegion,
+      }) === null,
   );
   const equipos =
     usuario.rol === "lider_equipo"
@@ -74,7 +80,7 @@ export default async function NuevoCastillistaPage({
       {equipos.length === 0 ? (
         <EmptyState
           titulo="No hay equipos disponibles"
-          descripcion="No hay equipos CDR dentro de tu ámbito donde puedas registrar castillistas. Solicita a un administrador que revise tu alcance organizativo."
+          descripcion="No hay equipos operativos dentro de tu ámbito donde puedas registrar castillistas. El equipo debe estar activo o en formación y pertenecer a una iglesia, zona y región activas. Solicita a un administrador que revise tu alcance organizativo."
           accion={
             <Link
               href="/castillistas"

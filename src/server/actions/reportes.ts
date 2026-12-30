@@ -6,8 +6,10 @@ import { z } from "zod";
 import type { ResultadoAccion } from "@/lib/acciones";
 import { erroresDeCampos } from "@/lib/acciones";
 import type { EstadoReporte } from "@/lib/dominio";
+import { descripcionMotivoNoOperativo } from "@/lib/seleccion";
 import { requerirSesion } from "../auth";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
+import { obtenerMotivoEquipoDeReporte } from "../estructura-operativa";
 
 const fechaISO = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,6 +60,13 @@ export async function registrarActividad(
   if (!parsed.success) {
     return { ok: false, message: "Revisa los campos marcados antes de guardar la actividad.", errors: erroresDeCampos(parsed.error.issues) };
   }
+  const motivo = await obtenerMotivoEquipoDeReporte(parsed.data.reporteId);
+  if (motivo) {
+    return {
+      ok: false,
+      message: `No se pueden registrar actividades: ${descripcionMotivoNoOperativo(motivo)}.`,
+    };
+  }
 
   const supabase = await crearClienteSupabaseServidor();
   const { error } = await supabase.rpc("cdr_registrar_actividad", {
@@ -86,6 +95,13 @@ export async function enviarReporte(
   await requerirSesion();
   const parsed = esquemaSoloReporte.safeParse({ reporteId: formData.get("reporteId") });
   if (!parsed.success) return { ok: false, message: "Reporte no válido." };
+  const motivo = await obtenerMotivoEquipoDeReporte(parsed.data.reporteId);
+  if (motivo) {
+    return {
+      ok: false,
+      message: `No se puede enviar el reporte: ${descripcionMotivoNoOperativo(motivo)}.`,
+    };
+  }
 
   const supabase = await crearClienteSupabaseServidor();
   const { data, error } = await supabase.rpc("cdr_enviar_reporte", { p_reporte_id: parsed.data.reporteId });

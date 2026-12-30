@@ -38,6 +38,47 @@ const BOTON_EDITAR = `${BOTON_ACCION} text-navy-800 hover:bg-navy-50 hover:text-
 const BOTON_ACTIVAR = `${BOTON_ACCION} text-emerald-700 hover:bg-navy-50`;
 const BOTON_DESACTIVAR = `${BOTON_ACCION} text-rose-600 hover:bg-rose-50 hover:text-rose-700`;
 
+export interface ImpactoDesactivacion {
+  zonas?: number;
+  iglesias?: number;
+  equipos?: number;
+}
+
+type NivelImpacto = "zonas" | "iglesias" | "equipos";
+
+function pluralizarNivel(nivel: NivelImpacto, cantidad: number): string {
+  if (nivel === "zonas") {
+    return `${cantidad} ${cantidad === 1 ? "zona activa" : "zonas activas"}`;
+  }
+  if (nivel === "iglesias") {
+    return `${cantidad} ${cantidad === 1 ? "iglesia activa" : "iglesias activas"}`;
+  }
+  return `${cantidad} ${
+    cantidad === 1
+      ? "equipo activo o en formación"
+      : "equipos activos o en formación"
+  }`;
+}
+
+function textoImpacto(
+  impacto: ImpactoDesactivacion | undefined,
+  niveles: readonly NivelImpacto[],
+): string {
+  if (!impacto) return "";
+  const partes = niveles
+    .map((nivel) => ({ nivel, cantidad: impacto[nivel] ?? 0 }))
+    .filter(({ cantidad }) => cantidad > 0)
+    .map(({ nivel, cantidad }) => pluralizarNivel(nivel, cantidad));
+  if (partes.length === 0) {
+    return "No hay descendientes activos que dependan de este registro.";
+  }
+  const listado =
+    partes.length === 1
+      ? partes[0]
+      : `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}`;
+  return `Quedarán sin operar ${listado}.`;
+}
+
 const CLASE_FILA =
   "cursor-pointer transition-colors hover:bg-navy-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-500 dark:hover:bg-navy-900/50";
 
@@ -52,10 +93,19 @@ function manejarTeclaFila(
   }
 }
 
-export function TablaRegionesGestion({ regiones }: { regiones: Region[] }) {
+export function TablaRegionesGestion({
+  regiones,
+  impacto = {},
+}: {
+  regiones: Region[];
+  impacto?: Record<string, ImpactoDesactivacion>;
+}) {
   const [regionEdicion, setRegionEdicion] = useState<Region | null>(null);
   const [regionCambio, setRegionCambio] = useState<Region | null>(null);
   const esDesactivar = regionCambio?.estado === "activa";
+  const impactoRegion = regionCambio
+    ? textoImpacto(impacto[regionCambio.id], ["zonas", "iglesias", "equipos"])
+    : "";
 
   return (
     <>
@@ -193,13 +243,19 @@ export function TablaRegionesGestion({ regiones }: { regiones: Region[] }) {
         variante={esDesactivar ? "danger" : "primary"}
         mensaje={
           esDesactivar
-            ? `La región ${regionCambio?.nombre ?? ""} pasará a estado inactiva. No se elimina ningún registro ni se pierde su historial. Las zonas, iglesias y equipos que dependen de ella conservarán su estado actual y seguirán consultándose.`
+            ? `La región ${regionCambio?.nombre ?? ""} pasará a estado inactiva. No se elimina ningún registro ni se pierde su historial. Sus zonas, iglesias y equipos conservarán su estado actual, pero no podrán operar mientras la región esté inactiva.`
             : `La región ${regionCambio?.nombre ?? ""} pasará a estado activa y podrá recibir nuevas zonas o reasignaciones.`
         }
         ayuda={
-          esDesactivar
-            ? "Mientras esté inactiva no se podrá crear ni reasignar zonas a esta región."
-            : undefined
+          esDesactivar ? (
+            <>
+              {impactoRegion ? <p>{impactoRegion}</p> : null}
+              <p className={impactoRegion ? "mt-1" : undefined}>
+                Mientras esté inactiva no se podrá crear ni reasignar zonas a
+                esta región.
+              </p>
+            </>
+          ) : undefined
         }
       />
     </>
@@ -209,13 +265,18 @@ export function TablaRegionesGestion({ regiones }: { regiones: Region[] }) {
 export function TablaZonasGestion({
   zonas,
   regiones,
+  impacto = {},
 }: {
   zonas: ZonaGestion[];
   regiones: readonly Region[];
+  impacto?: Record<string, ImpactoDesactivacion>;
 }) {
   const [zonaEdicion, setZonaEdicion] = useState<ZonaGestion | null>(null);
   const [zonaCambio, setZonaCambio] = useState<ZonaGestion | null>(null);
   const esDesactivar = zonaCambio?.estado === "activa";
+  const impactoZona = zonaCambio
+    ? textoImpacto(impacto[zonaCambio.id], ["iglesias", "equipos"])
+    : "";
 
   return (
     <>
@@ -348,13 +409,19 @@ export function TablaZonasGestion({
         variante={esDesactivar ? "danger" : "primary"}
         mensaje={
           esDesactivar
-            ? `La zona ${zonaCambio?.nombre ?? ""} pasará a estado inactiva. No se elimina ningún registro ni se pierde su historial. Las iglesias y equipos que dependen de ella conservarán su estado actual y seguirán consultándose.`
-            : `La zona ${zonaCambio?.nombre ?? ""} pasará a estado activa y podrá recibir nuevas iglesias o reasignaciones.`
+            ? `La zona ${zonaCambio?.nombre ?? ""} pasará a estado inactiva. No se elimina ningún registro ni se pierde su historial. Sus iglesias y equipos conservarán su estado actual, pero no podrán operar mientras la zona esté inactiva.`
+            : `La zona ${zonaCambio?.nombre ?? ""} pasará a estado activa. Solo podrá operar y recibir iglesias cuando su región también esté activa.`
         }
         ayuda={
-          esDesactivar
-            ? "Mientras esté inactiva no se podrá crear ni reasignar iglesias a esta zona."
-            : undefined
+          esDesactivar ? (
+            <>
+              {impactoZona ? <p>{impactoZona}</p> : null}
+              <p className={impactoZona ? "mt-1" : undefined}>
+                Mientras esté inactiva no se podrá crear ni reasignar iglesias a
+                esta zona.
+              </p>
+            </>
+          ) : undefined
         }
       />
     </>
@@ -364,15 +431,20 @@ export function TablaZonasGestion({
 export function TablaIglesiasGestion({
   iglesias,
   zonas,
+  impacto = {},
 }: {
   iglesias: IglesiaGestion[];
   zonas: readonly ZonaGestion[];
+  impacto?: Record<string, ImpactoDesactivacion>;
 }) {
   const [iglesiaEdicion, setIglesiaEdicion] =
     useState<IglesiaGestion | null>(null);
   const [iglesiaCambio, setIglesiaCambio] =
     useState<IglesiaGestion | null>(null);
   const esDesactivar = iglesiaCambio?.estado === "activa";
+  const impactoIglesia = iglesiaCambio
+    ? textoImpacto(impacto[iglesiaCambio.id], ["equipos"])
+    : "";
 
   return (
     <>
@@ -520,13 +592,19 @@ export function TablaIglesiasGestion({
         variante={esDesactivar ? "danger" : "primary"}
         mensaje={
           esDesactivar
-            ? `La iglesia ${iglesiaCambio?.nombre ?? ""} pasará a estado inactiva. No se elimina ningún registro ni se pierde su historial. Sus equipos conservarán su estado actual y seguirán consultándose.`
-            : `La iglesia ${iglesiaCambio?.nombre ?? ""} pasará a estado activa y podrá recibir nuevos equipos o reasignaciones.`
+            ? `La iglesia ${iglesiaCambio?.nombre ?? ""} pasará a estado inactiva. No se elimina ningún registro ni se pierde su historial. Sus equipos conservarán su estado actual, pero no podrán operar mientras la iglesia esté inactiva.`
+            : `La iglesia ${iglesiaCambio?.nombre ?? ""} pasará a estado activa. Solo podrá operar y recibir equipos cuando su zona y región también estén activas.`
         }
         ayuda={
-          esDesactivar
-            ? "Mientras esté inactiva no se podrá crear ni reasignar equipos a esta iglesia."
-            : undefined
+          esDesactivar ? (
+            <>
+              {impactoIglesia ? <p>{impactoIglesia}</p> : null}
+              <p className={impactoIglesia ? "mt-1" : undefined}>
+                Mientras esté inactiva no se podrá crear ni reasignar equipos a
+                esta iglesia.
+              </p>
+            </>
+          ) : undefined
         }
       />
     </>
