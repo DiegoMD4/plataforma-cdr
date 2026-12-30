@@ -23,6 +23,7 @@ import {
   nombreCompleto,
 } from "@/lib/formato";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
+import { sufijoEstadoOpcion } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { listarCastillistas } from "@/server/queries/castillistas";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
@@ -98,7 +99,7 @@ export default async function CastillistasPage({
 
   const opcionesEquipo: readonly OpcionSelect[] = equipos.map((equipo) => ({
     valor: equipo.id,
-    etiqueta: `${equipo.nombre} · ${equipo.codigo}`,
+    etiqueta: `${equipo.nombre} · ${equipo.codigo}${sufijoEstadoOpcion(equipo.estado)}`,
   }));
 
   const total = castillistas.length;

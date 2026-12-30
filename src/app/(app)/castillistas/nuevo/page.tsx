@@ -8,6 +8,7 @@ import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { esEstadoSeleccionable } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
 
@@ -38,7 +39,9 @@ export default async function NuevoCastillistaPage({
   const params = await searchParams;
   const equipoIdParam = primerValor(params.equipoId);
 
-  const opciones = await listarOpcionesEquipos(sesion);
+  const opciones = (await listarOpcionesEquipos(sesion)).filter((opcion) =>
+    esEstadoSeleccionable(opcion.estado),
+  );
   const equipos =
     usuario.rol === "lider_equipo"
       ? opciones.filter((opcion) => opcion.id === usuario.equipoId)

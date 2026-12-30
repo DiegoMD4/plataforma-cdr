@@ -42,6 +42,9 @@ begin
     raise exception 'Solo el administrador nacional puede crear zonas';
   end if;
   if not exists (select 1 from public.regiones where id = p_region_id) then raise exception 'La región indicada no existe'; end if;
+  if exists (select 1 from public.regiones where id = p_region_id and estado <> 'activa') then
+    raise exception 'No se puede asignar un registro a una región inactiva.';
+  end if;
   if length(trim(coalesce(p_codigo, ''))) < 3 or length(trim(coalesce(p_nombre, ''))) < 2 then
     raise exception 'Código o nombre de zona no válido';
   end if;
@@ -72,6 +75,9 @@ begin
     raise exception 'Solo el administrador nacional puede crear iglesias';
   end if;
   if not exists (select 1 from public.zonas where id = p_zona_id) then raise exception 'La zona indicada no existe'; end if;
+  if exists (select 1 from public.zonas where id = p_zona_id and estado <> 'activa') then
+    raise exception 'No se puede asignar un registro a una zona inactiva.';
+  end if;
   if length(trim(coalesce(p_codigo, ''))) < 3 or length(trim(coalesce(p_nombre, ''))) < 2 then
     raise exception 'Código o nombre de iglesia no válido';
   end if;

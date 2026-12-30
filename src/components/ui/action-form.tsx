@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { LoaderCircle } from "lucide-react";
 import { RESULTADO_INICIAL, type ResultadoAccion } from "@/lib/acciones";
@@ -14,6 +14,11 @@ interface BotonEnviarProps {
   tamano?: TamanoBoton;
   completo?: boolean;
   className?: string;
+  name?: string;
+  value?: string;
+  tipo: "principal" | "secundario";
+  botonPresionado: "principal" | "secundario" | null;
+  onPresionar: () => void;
 }
 
 function BotonEnviar({
@@ -23,23 +28,46 @@ function BotonEnviar({
   tamano,
   completo,
   className,
+  name,
+  value,
+  tipo,
+  botonPresionado,
+  onPresionar,
 }: BotonEnviarProps) {
   const { pending } = useFormStatus();
+  const esElPresionado =
+    pending &&
+    (botonPresionado === tipo ||
+      (botonPresionado === null && tipo === "principal"));
 
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
-      aria-busy={pending}
+      aria-busy={esElPresionado}
+      onClick={onPresionar}
       className={cn(
         estilosBoton({ variante, tamano, completo }),
         className,
       )}
     >
-      {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-      <span>{pending ? (textoPendiente ?? "Procesando…") : textoEnviar}</span>
+      {esElPresionado ? (
+        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+      ) : null}
+      <span>
+        {esElPresionado ? (textoPendiente ?? "Procesando…") : textoEnviar}
+      </span>
     </button>
   );
+}
+
+export interface BotonSecundarioForm {
+  textoEnviar: string;
+  textoPendiente?: string;
+  valor: string;
+  variante?: VarianteBoton;
 }
 
 export interface ActionFormProps {
@@ -58,6 +86,8 @@ export interface ActionFormProps {
   children?: ReactNode;
   ocultarExito?: boolean;
   onExito?: () => void;
+  botonSecundario?: BotonSecundarioForm;
+  conservarCampos?: boolean;
 }
 
 export function ActionForm({
@@ -72,8 +102,13 @@ export function ActionForm({
   children,
   ocultarExito = false,
   onExito,
+  botonSecundario,
+  conservarCampos = false,
 }: ActionFormProps) {
   const [state, formAction] = useActionState(accion, RESULTADO_INICIAL);
+  const [botonPresionado, setBotonPresionado] = useState<
+    "principal" | "secundario" | null
+  >(null);
   const onExitoRef = useRef(onExito);
 
   useEffect(() => {
@@ -88,7 +123,17 @@ export function ActionForm({
     Boolean(state.message) && (state.ok ? !ocultarExito : true);
 
   return (
-    <form action={formAction} className={cn("space-y-3", envolverClassName)}>
+    <form
+      action={formAction}
+      onReset={
+        conservarCampos
+          ? (event) => {
+              event.preventDefault();
+            }
+          : undefined
+      }
+      className={cn("space-y-3", envolverClassName)}
+    >
       {children}
 
       {mostrarMensaje && state.message ? (
@@ -105,14 +150,44 @@ export function ActionForm({
         </p>
       ) : null}
 
-      <BotonEnviar
-        textoEnviar={textoEnviar}
-        textoPendiente={textoPendiente}
-        variante={variante}
-        tamano={tamano}
-        completo={completo}
-        className={className}
-      />
+      {botonSecundario ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <BotonEnviar
+            textoEnviar={textoEnviar}
+            textoPendiente={textoPendiente}
+            variante={variante}
+            tamano={tamano}
+            completo={completo}
+            className={className}
+            tipo="principal"
+            botonPresionado={botonPresionado}
+            onPresionar={() => setBotonPresionado("principal")}
+          />
+          <BotonEnviar
+            textoEnviar={botonSecundario.textoEnviar}
+            textoPendiente={botonSecundario.textoPendiente}
+            variante={botonSecundario.variante}
+            tamano={tamano}
+            name="intencion"
+            value={botonSecundario.valor}
+            tipo="secundario"
+            botonPresionado={botonPresionado}
+            onPresionar={() => setBotonPresionado("secundario")}
+          />
+        </div>
+      ) : (
+        <BotonEnviar
+          textoEnviar={textoEnviar}
+          textoPendiente={textoPendiente}
+          variante={variante}
+          tamano={tamano}
+          completo={completo}
+          className={className}
+          tipo="principal"
+          botonPresionado={botonPresionado}
+          onPresionar={() => setBotonPresionado("principal")}
+        />
+      )}
     </form>
   );
 }

@@ -5,21 +5,25 @@
 3. Create the first account in Supabase Dashboard → Authentication → Users. Set the email and password there; do not paste the password into the repository or chat.
 4. In `crear-admin-inicial.sql`, replace the name and email markers with that account's details and run the file from the SQL Editor. It creates the initial `admin_nacional` app profile.
 5. Run `rls.sql` from the SQL Editor. It enables row level security and allows authenticated, in-scope reads.
-6. Run `acciones-reportes.sql`, `acciones-organizacion.sql` and `acciones-estructura.sql` to create the transactional RPCs used by the Server Actions.
+6. Run `acciones-reportes.sql`, `acciones-organizacion.sql`, `acciones-estructura.sql` and `gestion-estructura.sql` to create the transactional RPCs used by the Server Actions.
 7. Run `seed.sql` to add catalogs, the illustrative non-official rubric, and the current open period plus the last eleven closed periods.
-8. Sign in at `/login` using the created account, then use **Estructura → Configurar jerarquía** to create regions, zones and churches.
+8. Sign in at `/login` using the created account, then use **Estructura → Administrar estructura** to create and manage regions, zones, churches and teams.
 
 ## Public registration
 
 1. Apply `registro-usuarios.sql` to an existing database (new databases get the same changes from `schema.sql`).
 2. Set `SUPABASE_SECRET_KEY` on the server only (or the legacy `SUPABASE_SERVICE_ROLE_KEY`). Never prefix it with `NEXT_PUBLIC_` or expose it in client code.
 3. New registrations at `/registro` create an inactive profile without a role. A national administrator must assign its role and matching scope, then activate it before sign-in is allowed.
-4. If an inactive profile already used the requested email, registration keeps that profile for history and changes only the old Supabase Auth identity's email to an `.invalid` address. It does not reactivate that account. A new Auth identity and pending profile are created for the submitted email.
+4. Registration only rejects emails belonging to active accounts. If an inactive or logically deleted profile already used the requested email, registration keeps that profile for history and changes only the old Supabase Auth identity's email to an `.invalid` address. It does not reactivate that account. A new Auth identity and pending profile are created for the submitted email.
 5. Supabase Auth stores the password hash; the application never writes the password to `usuarios`.
 
 ## User administration
 
-Apply `gestion-usuarios.sql` after `registro-usuarios.sql` on an existing database. The **Usuarios** module is available only to `admin_nacional`. It assigns role and scope, activates accounts, marks accounts as logically deleted, and offers permanent deletion only after that mark. Logical deletion can be reversed before physical deletion. If the old email has already been reused, reactivation is rejected because Supabase Auth cannot attach it to two identities. Existing inactive profiles with an assigned role are migrated as logically deleted; pending profiles without a role remain pending. Permanent deletion removes the Supabase Auth identity and its `usuarios` profile; notification rows cascade, while event and audit history remain with the user reference set to null.
+Apply `gestion-usuarios.sql` after `registro-usuarios.sql` on an existing database. The **Usuarios** module is available only to `admin_nacional`. It assigns role and scope, activates accounts, and marks accounts as logically deleted. Logical deletion can be reversed by reactivating the account; physical deletion is not offered for now. If the old email has already been reused, reactivation is rejected because Supabase Auth cannot attach it to two identities. Existing inactive profiles with an assigned role are migrated as logically deleted; pending profiles without a role remain pending. The schema keeps event history safe with the user reference set to null if a profile is ever removed.
+
+## Structure management
+
+Apply `gestion-estructura.sql` after `acciones-estructura.sql` (and the other action files) on an existing database. It adds RPCs to edit and activate/deactivate regions, zones, churches and teams, and replaces the creation RPCs so they reject inactive parents. Records are never physically deleted, and deactivating a parent does not cascade to its children. Only `admin_nacional` manages regions, zones and churches; national, regional and zonal administrators can edit teams and change their status within their scope.
 
 ## Password recovery
 

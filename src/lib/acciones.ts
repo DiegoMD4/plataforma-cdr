@@ -7,6 +7,11 @@ export interface ResultadoAccion {
 
 export const RESULTADO_INICIAL: ResultadoAccion = { ok: false };
 
+/** Resultado de una acción de creación que devuelve el registro creado. */
+export type ResultadoCreacion<T> =
+  | { ok: true; message: string; item: T }
+  | { ok: false; message: string; errors?: Record<string, string> };
+
 /** Primer error por campo a partir de los issues de Zod. */
 export function erroresDeCampos(
   issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>,

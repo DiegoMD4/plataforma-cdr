@@ -29,7 +29,10 @@ begin
   if not found then raise exception 'Se requiere un perfil CDR activo'; end if;
   if v_usuario.rol not in ('admin_nacional', 'admin_regional', 'admin_zonal') then raise exception 'Tu perfil no puede crear equipos'; end if;
   if not public.cdr_puede_ver_iglesia(p_iglesia_id) then raise exception 'Iglesia inexistente o fuera de tu ámbito'; end if;
-  if p_fecha_fundacion > current_date or length(trim(coalesce(p_nombre, ''))) < 3 then raise exception 'Datos del equipo no válidos'; end if;
+  if exists (select 1 from public.iglesias where id = p_iglesia_id and estado <> 'activa') then
+    raise exception 'No se puede asignar un registro a una iglesia inactiva.';
+  end if;
+  if p_fecha_fundacion is null or p_fecha_fundacion > current_date or length(trim(coalesce(p_nombre, ''))) < 3 then raise exception 'Datos del equipo no válidos'; end if;
 
   select r.id, r.codigo, i.telefono into v_region_id, v_region_codigo, v_telefono_iglesia
   from public.iglesias i join public.zonas z on z.id = i.zona_id join public.regiones r on r.id = z.region_id
@@ -92,6 +95,9 @@ begin
   if not found then raise exception 'Se requiere un perfil CDR activo'; end if;
   if v_usuario.rol not in ('admin_nacional', 'admin_regional', 'admin_zonal', 'lider_equipo')
      or not public.cdr_puede_ver_equipo(p_equipo_id) then raise exception 'No tienes permiso para agregar castillistas a este equipo'; end if;
+  if exists (select 1 from public.equipos where id = p_equipo_id and estado not in ('activo', 'en_formacion')) then
+    raise exception 'No se puede registrar castillistas en un equipo inactivo o suspendido.';
+  end if;
   if p_fecha_ingreso < p_fecha_nacimiento or p_fecha_ingreso > current_date then raise exception 'Fechas del castillista no válidas'; end if;
   select id into v_cargo_id from public.cargos where codigo = p_cargo_codigo and activo;
   if v_cargo_id is null then raise exception 'El cargo no existe o está inactivo'; end if;

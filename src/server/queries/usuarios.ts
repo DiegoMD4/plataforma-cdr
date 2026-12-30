@@ -15,26 +15,28 @@ function estadoDeUsuario(usuario: UsuarioAdministrable): EstadoUsuarioFiltro {
   return usuario.rol ? "inactivo" : "pendiente";
 }
 
-export async function listarUsuariosAdministrables(
-  filtros: FiltrosUsuarios = {},
-) {
-  const admin = crearClienteSupabaseAdmin();
-  const [usuarios, regiones, zonas, equipos] = await Promise.all([
-    admin
-      .from("usuarios")
-      .select(
-        "id,nombre,email,rol,titulo,descripcion,region_id,zona_id,equipo_id,activo,eliminado_logico,created_at",
-      )
-      .order("nombre"),
-    admin.from("regiones").select("id,codigo,nombre").order("nombre"),
-    admin.from("zonas").select("id,codigo,nombre,region_id").order("nombre"),
-    admin.from("equipos").select("id,codigo,nombre").order("nombre"),
-  ]);
+interface FilaUsuarioAdministrable {
+  id: string;
+  nombre: string;
+  email: string;
+  rol: string | null;
+  titulo: string;
+  descripcion: string;
+  region_id: string | null;
+  zona_id: string | null;
+  equipo_id: string | null;
+  activo: boolean;
+  eliminado_logico: boolean;
+  created_at: string;
+}
 
-  const error = usuarios.error ?? regiones.error ?? zonas.error ?? equipos.error;
-  if (error) throw new Error(`No se pudieron cargar los usuarios: ${error.message}`);
+const COLUMNAS_USUARIO_ADMINISTRABLE =
+  "id,nombre,email,rol,titulo,descripcion,region_id,zona_id,equipo_id,activo,eliminado_logico,created_at";
 
-  const todos: UsuarioAdministrable[] = (usuarios.data ?? []).map((fila) => ({
+function mapearUsuarioAdministrable(
+  fila: FilaUsuarioAdministrable,
+): UsuarioAdministrable {
+  return {
     id: fila.id,
     nombre: fila.nombre,
     email: fila.email,
@@ -47,7 +49,45 @@ export async function listarUsuariosAdministrables(
     activo: fila.activo,
     eliminadoLogico: fila.eliminado_logico,
     creadoEn: fila.created_at,
-  }));
+  };
+}
+
+export async function obtenerUsuarioAdministrable(
+  usuarioId: string,
+): Promise<UsuarioAdministrable | null> {
+  const admin = crearClienteSupabaseAdmin();
+  const { data, error } = await admin
+    .from("usuarios")
+    .select(COLUMNAS_USUARIO_ADMINISTRABLE)
+    .eq("id", usuarioId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`No se pudo cargar el usuario: ${error.message}`);
+  }
+  if (!data) return null;
+  return mapearUsuarioAdministrable(data as FilaUsuarioAdministrable);
+}
+
+export async function listarUsuariosAdministrables(
+  filtros: FiltrosUsuarios = {},
+) {
+  const admin = crearClienteSupabaseAdmin();
+  const [usuarios, regiones, zonas, equipos] = await Promise.all([
+    admin
+      .from("usuarios")
+      .select(COLUMNAS_USUARIO_ADMINISTRABLE)
+      .order("nombre"),
+    admin.from("regiones").select("id,codigo,nombre,estado").order("nombre"),
+    admin.from("zonas").select("id,codigo,nombre,region_id,estado").order("nombre"),
+    admin.from("equipos").select("id,codigo,nombre,estado").order("nombre"),
+  ]);
+
+  const error = usuarios.error ?? regiones.error ?? zonas.error ?? equipos.error;
+  if (error) throw new Error(`No se pudieron cargar los usuarios: ${error.message}`);
+
+  const todos: UsuarioAdministrable[] = (
+    usuarios.data as FilaUsuarioAdministrable[] | null ?? []
+  ).map(mapearUsuarioAdministrable);
 
   const q = filtros.q?.trim().toLocaleLowerCase("es-HN") ?? "";
   const usuariosFiltrados = todos.filter((usuario) => {
@@ -80,17 +120,20 @@ export async function listarUsuariosAdministrables(
       id: fila.id,
       codigo: fila.codigo,
       nombre: fila.nombre,
+      estado: fila.estado as OpcionAmbitoUsuario["estado"],
     })) satisfies OpcionAmbitoUsuario[],
     zonas: (zonas.data ?? []).map((fila) => ({
       id: fila.id,
       codigo: fila.codigo,
       nombre: fila.nombre,
       padreId: fila.region_id,
+      estado: fila.estado as OpcionAmbitoUsuario["estado"],
     })) satisfies OpcionAmbitoUsuario[],
     equipos: (equipos.data ?? []).map((fila) => ({
       id: fila.id,
       codigo: fila.codigo,
       nombre: fila.nombre,
+      estado: fila.estado as OpcionAmbitoUsuario["estado"],
     })) satisfies OpcionAmbitoUsuario[],
   };
 }

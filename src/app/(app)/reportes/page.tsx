@@ -26,6 +26,7 @@ import {
   ETIQUETAS_ESTADO_REPORTE,
 } from "@/lib/etiquetas";
 import { formatearFecha, formatearNumero } from "@/lib/formato";
+import { sufijoEstadoOpcion } from "@/lib/seleccion";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { listarOpcionesEquipos } from "@/server/queries/organizacion";
@@ -211,7 +212,7 @@ export default async function ReportesPage({
                 { valor: "", etiqueta: "Todos los equipos" },
                 ...equipos.map((equipo) => ({
                   valor: equipo.id,
-                  etiqueta: `${equipo.nombre} · ${equipo.codigo}`,
+                  etiqueta: `${equipo.nombre} · ${equipo.codigo}${sufijoEstadoOpcion(equipo.estado)}`,
                 })),
               ]}
             />

@@ -40,7 +40,7 @@ El repositorio contiene el código funcional, el esquema Supabase, la guía del 
 
 - Cada usuario solo consulta y modifica la información de su ámbito autorizado.
 - Los datos e historiales de castillistas se conservan ante cambios de equipo.
-- Los perfiles de usuario se dan de baja lógicamente; el borrado físico tiene acceso restringido.
+- Los perfiles de usuario se dan de baja lógicamente y conservan su historial; por ahora no se borran físicamente.
 - Las calificaciones publicadas conservan la versión de criterios con la que se calcularon.
 - La plataforma distingue claramente entre reglas oficiales y contenido demostrativo.
 

@@ -14,6 +14,7 @@ import {
   EstadoReporteBadge,
   type TonoBadge,
 } from "@/components/ui/badge";
+import { DialogoEditarEquipo } from "@/components/equipos/dialogo-editar-equipo";
 import { estilosBoton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DetailItem, DetailList } from "@/components/ui/detail-list";
@@ -25,6 +26,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Table, Td, Th } from "@/components/ui/table";
 import type { Cargo } from "@/lib/dominio";
 import { ETIQUETAS_CARGO } from "@/lib/etiquetas";
+import { esEstadoSeleccionable } from "@/lib/seleccion";
 import {
   formatearFecha,
   formatearNumero,
@@ -32,8 +34,9 @@ import {
 } from "@/lib/formato";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
-import { puedeCrearCastillista } from "@/server/authz";
+import { puedeCrearCastillista, puedeEditarEquipos } from "@/server/authz";
 import { obtenerEquipo } from "@/server/queries/equipos";
+import { listarIglesiasEnAlcance } from "@/server/queries/organizacion";
 
 export const metadata: Metadata = {
   title: "Detalle del equipo",
@@ -79,7 +82,13 @@ export default async function EquipoDetallePage({
     reportes,
   } = detalle;
 
-  const puedeAgregarCastillista = puedeCrearCastillista(sesion.usuario, equipo.id);
+  const puedeAgregarCastillista =
+    esEstadoSeleccionable(equipo.estado) &&
+    puedeCrearCastillista(sesion.usuario, equipo.id);
+  const puedeEditar = puedeEditarEquipos(sesion.usuario);
+  const iglesiasOpciones = puedeEditar
+    ? await listarIglesiasEnAlcance(sesion)
+    : [];
   const totalPaginasMiembros = Math.max(
     1,
     Math.ceil(miembros.length / REGISTROS_POR_PAGINA),
@@ -105,6 +114,12 @@ export default async function EquipoDetallePage({
         acciones={
           <>
             <EstadoEquipoBadge estado={equipo.estado} />
+            {puedeEditar ? (
+              <DialogoEditarEquipo
+                equipo={equipo}
+                iglesias={iglesiasOpciones}
+              />
+            ) : null}
             {puedeAgregarCastillista ? (
               <Link
                 href={`/castillistas/nuevo?equipoId=${equipo.id}`}

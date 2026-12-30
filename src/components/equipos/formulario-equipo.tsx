@@ -9,37 +9,48 @@ import {
   CampoTextarea,
   ResumenErrores,
 } from "@/components/forms/campos";
+import { ActionForm } from "@/components/ui/action-form";
 import { RESULTADO_INICIAL } from "@/lib/acciones";
 import { HOY_DEMO } from "@/lib/constantes";
+import type { Equipo, OpcionIglesia } from "@/lib/dominio";
 import { ESTADOS_EQUIPO, ETIQUETAS_ESTADO_EQUIPO } from "@/lib/etiquetas";
-import { crearEquipo } from "@/server/actions/equipos";
-
-type IglesiaOpcion = {
-  id: string;
-  nombre: string;
-  codigo: string;
-  zonaId: string;
-  zonaNombre: string;
-  regionId: string;
-  regionNombre: string;
-};
+import {
+  esEstadoSeleccionable,
+  sufijoEstadoOpcion,
+} from "@/lib/seleccion";
+import { actualizarEquipo, crearEquipo } from "@/server/actions/equipos";
 
 export interface FormularioEquipoProps {
-  iglesias: IglesiaOpcion[];
+  iglesias: OpcionIglesia[];
+}
+
+function opcionesDeIglesias(
+  iglesias: readonly OpcionIglesia[],
+  iglesiaActualId?: string,
+) {
+  return iglesias
+    .filter(
+      (iglesia) =>
+        esEstadoSeleccionable(iglesia.estado) ||
+        iglesia.id === iglesiaActualId,
+    )
+    .map((iglesia) => ({
+      valor: iglesia.id,
+      etiqueta: `${iglesia.nombre} · ${iglesia.zonaNombre} — ${iglesia.regionNombre}${sufijoEstadoOpcion(iglesia.estado)}`,
+    }));
+}
+
+function opcionesDeEstados() {
+  return ESTADOS_EQUIPO.map((estado) => ({
+    valor: estado,
+    etiqueta: ETIQUETAS_ESTADO_EQUIPO[estado],
+  }));
 }
 
 export function FormularioEquipo({ iglesias }: FormularioEquipoProps) {
   const [state, formAction] = useActionState(crearEquipo, RESULTADO_INICIAL);
-
-  const opcionesIglesias = iglesias.map((iglesia) => ({
-    valor: iglesia.id,
-    etiqueta: `${iglesia.nombre} · ${iglesia.zonaNombre} — ${iglesia.regionNombre}`,
-  }));
-
-  const opcionesEstado = ESTADOS_EQUIPO.map((estado) => ({
-    valor: estado,
-    etiqueta: ETIQUETAS_ESTADO_EQUIPO[estado],
-  }));
+  const opcionesIglesias = opcionesDeIglesias(iglesias);
+  const opcionesEstado = opcionesDeEstados();
 
   return (
     <form action={formAction} className="space-y-6">
@@ -125,5 +136,116 @@ export function FormularioEquipo({ iglesias }: FormularioEquipoProps) {
         />
       </div>
     </form>
+  );
+}
+
+export interface FormularioEdicionEquipoProps {
+  equipo: Equipo;
+  iglesias: readonly OpcionIglesia[];
+  onGuardado: () => void;
+}
+
+/** Formulario de edición compartido entre la gestión y el detalle del equipo. */
+export function FormularioEdicionEquipo({
+  equipo,
+  iglesias,
+  onGuardado,
+}: FormularioEdicionEquipoProps) {
+  const opcionesIglesias = opcionesDeIglesias(iglesias, equipo.iglesiaId);
+  const opcionesEstado = opcionesDeEstados();
+  const iglesiaActualInactiva = iglesias.some(
+    (iglesia) =>
+      iglesia.id === equipo.iglesiaId && !esEstadoSeleccionable(iglesia.estado),
+  );
+
+  return (
+    <ActionForm
+      accion={actualizarEquipo}
+      textoEnviar="Guardar cambios"
+      textoPendiente="Guardando…"
+      envolverClassName="space-y-4"
+      conservarCampos
+      onExito={onGuardado}
+    >
+      <input type="hidden" name="equipoId" value={equipo.id} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CampoTexto
+          id="editar-equipo-nombre"
+          nombre="nombre"
+          etiqueta="Nombre del equipo"
+          requerido
+          maxLength={80}
+          autoComplete="off"
+          defaultValue={equipo.nombre}
+          className="sm:col-span-2"
+        />
+
+        <CampoSelect
+          id="editar-equipo-iglesia"
+          nombre="iglesiaId"
+          etiqueta="Iglesia"
+          requerido
+          opciones={opcionesIglesias}
+          defaultValue={equipo.iglesiaId}
+          ayuda={
+            iglesiaActualInactiva
+              ? "La iglesia actual está inactiva. Se conserva mientras no la cambies; para reasignarla elige una iglesia activa."
+              : "El equipo pertenecerá a la zona y región de esta iglesia."
+          }
+          className="sm:col-span-2"
+        />
+
+        <CampoTexto
+          id="editar-equipo-fecha"
+          nombre="fechaFundacion"
+          etiqueta="Fecha de fundación"
+          type="date"
+          requerido
+          max={HOY_DEMO}
+          defaultValue={equipo.fechaFundacion}
+        />
+
+        <CampoSelect
+          id="editar-equipo-estado"
+          nombre="estado"
+          etiqueta="Estado"
+          requerido
+          opciones={opcionesEstado}
+          defaultValue={equipo.estado}
+        />
+
+        <CampoTexto
+          id="editar-equipo-telefono"
+          nombre="telefono"
+          etiqueta="Teléfono"
+          type="tel"
+          maxLength={25}
+          autoComplete="off"
+          defaultValue={equipo.telefono}
+          ayuda="Opcional. Si se deja vacío se usará el teléfono de la iglesia."
+        />
+
+        <CampoTexto
+          id="editar-equipo-email"
+          nombre="email"
+          etiqueta="Correo electrónico"
+          type="email"
+          maxLength={120}
+          autoComplete="off"
+          defaultValue={equipo.email}
+          ayuda="Opcional."
+        />
+
+        <CampoTextarea
+          id="editar-equipo-observaciones"
+          nombre="observaciones"
+          etiqueta="Observaciones"
+          maxLength={500}
+          defaultValue={equipo.observaciones}
+          ayuda="Opcional. Máximo 500 caracteres."
+          className="sm:col-span-2"
+        />
+      </div>
+    </ActionForm>
   );
 }

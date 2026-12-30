@@ -34,6 +34,18 @@ function urlBaseAplicacion(): string {
   return url.replace(/\/$/, "");
 }
 
+async function restaurarCorreosLiberados(
+  admin: ReturnType<typeof crearClienteSupabaseAdmin>,
+  correos: { id: string; correoAnterior: string }[],
+) {
+  for (const { id, correoAnterior } of correos) {
+    await admin.auth.admin.updateUserById(id, {
+      email: correoAnterior,
+      email_confirm: true,
+    });
+  }
+}
+
 /** Solicita un enlace de recuperación sin revelar si el correo está registrado. */
 export async function solicitarRecuperacionContrasena(
   _estado: ResultadoAccion,
@@ -106,24 +118,23 @@ export async function registrarse(
   if (errorPerfil) return { ok: false, message: "No se pudo validar el correo. Intenta de nuevo." };
   if (perfilesActivos?.length) return { ok: false, message: "Ya existe una cuenta activa con ese correo." };
 
-  const { data: perfilPendiente, error: errorPendiente } = await admin
-    .from("usuarios").select("id").ilike("email", email).eq("activo", false).eq("eliminado_logico", false).is("rol", null).limit(1).maybeSingle();
-  if (errorPendiente) return { ok: false, message: "No se pudo validar el correo. Intenta de nuevo." };
-  if (perfilPendiente) return { ok: false, message: "Ya existe una solicitud pendiente con ese correo." };
+  const { data: perfilesInactivos, error: errorInactivos } = await admin
+    .from("usuarios").select("id").ilike("email", email).eq("activo", false).order("created_at", { ascending: false });
+  if (errorInactivos) return { ok: false, message: "No se pudo validar el correo. Intenta de nuevo." };
 
-  const { data: perfilInactivo, error: errorInactivo } = await admin
-    .from("usuarios").select("id").ilike("email", email).eq("activo", false).eq("eliminado_logico", true).limit(1).maybeSingle();
-  if (errorInactivo) return { ok: false, message: "No se pudo validar el correo. Intenta de nuevo." };
-
-  let correoAuthAnterior: string | undefined;
-  if (perfilInactivo) {
-    const { data: usuarioAnterior, error: errorUsuarioAnterior } = await admin.auth.admin.getUserById(perfilInactivo.id);
-    if (!errorUsuarioAnterior && usuarioAnterior.user) {
-      correoAuthAnterior = usuarioAnterior.user.email;
-      const correoLiberado = `inactivo+${perfilInactivo.id}@cuentas-cdr.invalid`;
-      const { error: errorLiberacion } = await admin.auth.admin.updateUserById(perfilInactivo.id, { email: correoLiberado, email_confirm: true });
-      if (errorLiberacion) return { ok: false, message: "No se pudo liberar el correo de la cuenta inactiva." };
+  const correosLiberados: { id: string; correoAnterior: string }[] = [];
+  for (const perfil of perfilesInactivos ?? []) {
+    const { data: usuarioAnterior, error: errorUsuarioAnterior } = await admin.auth.admin.getUserById(perfil.id);
+    if (errorUsuarioAnterior || !usuarioAnterior.user) continue;
+    const correoAnterior = usuarioAnterior.user.email;
+    if (!correoAnterior || correoAnterior.toLowerCase() !== email.toLowerCase()) continue;
+    const correoLiberado = `inactivo+${perfil.id}@cuentas-cdr.invalid`;
+    const { error: errorLiberacion } = await admin.auth.admin.updateUserById(perfil.id, { email: correoLiberado, email_confirm: true });
+    if (errorLiberacion) {
+      await restaurarCorreosLiberados(admin, correosLiberados);
+      return { ok: false, message: "No se pudo liberar el correo de la cuenta inactiva." };
     }
+    correosLiberados.push({ id: perfil.id, correoAnterior });
   }
 
   const authPublico = crearClienteSupabaseAuthPublico();
@@ -134,9 +145,7 @@ export async function registrarse(
   });
   const registroDuplicadoOculto = Boolean(nuevoAuth.user && nuevoAuth.user.identities?.length === 0);
   if (errorAuth || !nuevoAuth.user || registroDuplicadoOculto) {
-    if (perfilInactivo && correoAuthAnterior) {
-      await admin.auth.admin.updateUserById(perfilInactivo.id, { email: correoAuthAnterior, email_confirm: true });
-    }
+    await restaurarCorreosLiberados(admin, correosLiberados);
     const correoDuplicado = registroDuplicadoOculto || /already|registered|exists|duplicate/i.test(errorAuth?.message ?? "");
     if (errorAuth) {
       console.error("[registro] Supabase Auth rechazó el alta", {
@@ -165,9 +174,7 @@ export async function registrarse(
   });
   if (errorInsertar) {
     await admin.auth.admin.deleteUser(nuevoAuth.user.id);
-    if (perfilInactivo && correoAuthAnterior) {
-      await admin.auth.admin.updateUserById(perfilInactivo.id, { email: correoAuthAnterior, email_confirm: true });
-    }
+    await restaurarCorreosLiberados(admin, correosLiberados);
     return { ok: false, message: "No se pudo completar el registro. Intenta de nuevo." };
   }
 

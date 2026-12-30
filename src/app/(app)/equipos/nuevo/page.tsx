@@ -6,6 +6,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { esEstadoSeleccionable } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { puedeCrearEquipos } from "@/server/authz";
 import { listarIglesiasEnAlcance } from "@/server/queries/organizacion";
@@ -21,7 +22,9 @@ export default async function NuevoEquipoPage() {
     redirect("/equipos");
   }
 
-  const iglesias = await listarIglesiasEnAlcance(sesion);
+  const iglesias = (await listarIglesiasEnAlcance(sesion)).filter((iglesia) =>
+    esEstadoSeleccionable(iglesia.estado),
+  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

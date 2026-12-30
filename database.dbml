@@ -93,7 +93,7 @@ Table usuarios {
     (rol, zona_id)
     (rol, equipo_id)
   }
-  Note: 'Una cuenta nueva se crea inactiva y sin rol; el administrador nacional asigna rol y ámbito antes de activarla. Las cuentas eliminadas lógicamente pueden borrarse físicamente desde gestión de usuarios. El correo solo debe ser único entre perfiles activos; al reutilizar el correo se conserva el perfil eliminado hasta su borrado.'
+  Note: 'Una cuenta nueva se crea inactiva y sin rol; el administrador nacional asigna rol y ámbito antes de activarla. Los perfiles se dan de baja lógicamente y por ahora no se borran físicamente. El correo solo debe ser único entre perfiles activos; al reutilizar el correo de una cuenta inactiva o eliminada se conserva el perfil histórico y se desvincula su identidad Auth.'
 }
 
 Table cargos {

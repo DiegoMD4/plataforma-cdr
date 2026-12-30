@@ -11,6 +11,8 @@ export interface PaginacionProps {
   crearHref: (pagina: number) => string;
   etiqueta?: string;
   className?: string;
+  /** Si es `false`, cambiar de página no desplaza la vista al inicio. */
+  scroll?: boolean;
 }
 
 function paginasVisibles(
@@ -55,6 +57,7 @@ export function Paginacion({
   crearHref,
   etiqueta = "Paginación",
   className,
+  scroll = true,
 }: PaginacionProps) {
   if (totalPaginas <= 1) return null;
 
@@ -73,6 +76,7 @@ export function Paginacion({
           <Link
             href={crearHref(paginaActual - 1)}
             rel="prev"
+            scroll={scroll}
             className={estilosBoton({ variante: "secondary", tamano: "sm" })}
           >
             Anterior
@@ -113,6 +117,7 @@ export function Paginacion({
             <Link
               key={elemento}
               href={crearHref(elemento)}
+              scroll={scroll}
               aria-label={`Ir a la página ${elemento}`}
               className={cn(
                 BASE_NUMERO,
@@ -128,6 +133,7 @@ export function Paginacion({
           <Link
             href={crearHref(paginaActual + 1)}
             rel="next"
+            scroll={scroll}
             className={estilosBoton({ variante: "secondary", tamano: "sm" })}
           >
             Siguiente

@@ -46,7 +46,7 @@ export function CardHeader({
         ) : null}
       </div>
       {accion ? (
-        <div className="flex shrink-0 items-center gap-2">{accion}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">{accion}</div>
       ) : null}
     </div>
   );

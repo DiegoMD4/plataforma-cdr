@@ -8,6 +8,7 @@ import { cn } from "@/lib/cn";
 
 interface BaseCampo {
   nombre: string;
+  id?: string;
   etiqueta: string;
   error?: string;
   ayuda?: string;
@@ -69,6 +70,7 @@ export interface CampoTextoProps
 /** Campo de texto con etiqueta, ayuda y error accesibles. */
 export function CampoTexto({
   nombre,
+  id: idPersonalizado,
   etiqueta,
   error,
   ayuda,
@@ -76,7 +78,7 @@ export function CampoTexto({
   className,
   ...props
 }: CampoTextoProps) {
-  const id = `campo-${nombre}`;
+  const id = idPersonalizado ?? `campo-${nombre}`;
   return (
     <div className={className}>
       <Etiqueta id={id} etiqueta={etiqueta} requerido={requerido} />
@@ -112,6 +114,7 @@ export interface CampoSelectProps
 /** Select con etiqueta, ayuda y error accesibles. */
 export function CampoSelect({
   nombre,
+  id: idPersonalizado,
   etiqueta,
   error,
   ayuda,
@@ -122,7 +125,7 @@ export function CampoSelect({
   children,
   ...props
 }: CampoSelectProps) {
-  const id = `campo-${nombre}`;
+  const id = idPersonalizado ?? `campo-${nombre}`;
   return (
     <div className={className}>
       <Etiqueta id={id} etiqueta={etiqueta} requerido={requerido} />
@@ -160,6 +163,7 @@ export interface CampoTextareaProps
 /** Área de texto con etiqueta, ayuda y error accesibles. */
 export function CampoTextarea({
   nombre,
+  id: idPersonalizado,
   etiqueta,
   error,
   ayuda,
@@ -167,7 +171,7 @@ export function CampoTextarea({
   className,
   ...props
 }: CampoTextareaProps) {
-  const id = `campo-${nombre}`;
+  const id = idPersonalizado ?? `campo-${nombre}`;
   return (
     <div className={className}>
       <Etiqueta id={id} etiqueta={etiqueta} requerido={requerido} />

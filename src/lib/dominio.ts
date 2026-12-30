@@ -220,11 +220,16 @@ export interface UsuarioAdministrable extends Omit<Usuario, "rol" | "regionId" |
   creadoEn: string;
 }
 
+export type ResultadoUsuarioEdicion =
+  | { ok: true; usuario: UsuarioAdministrable }
+  | { ok: false; message: string };
+
 export interface OpcionAmbitoUsuario {
   id: string;
   nombre: string;
   codigo: string;
   padreId?: string;
+  estado: EstadoActivo | EstadoEquipo;
 }
 
 export type EstadoUsuarioFiltro =
@@ -316,9 +321,31 @@ export interface OpcionEquipo {
   id: string;
   nombre: string;
   codigo: string;
+  estado: EstadoEquipo;
   iglesiaNombre: string;
   zonaNombre: string;
   regionNombre: string;
+}
+
+export interface ZonaGestion extends Zona {
+  regionNombre: string;
+}
+
+export interface IglesiaGestion extends Iglesia {
+  zonaNombre: string;
+  regionId: string;
+  regionNombre: string;
+}
+
+export interface OpcionIglesia {
+  id: string;
+  nombre: string;
+  codigo: string;
+  zonaId: string;
+  zonaNombre: string;
+  regionId: string;
+  regionNombre: string;
+  estado: EstadoActivo;
 }
 
 export interface ReporteResumen {

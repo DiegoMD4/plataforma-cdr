@@ -14,7 +14,11 @@ import { ETIQUETAS_ROL } from "@/lib/etiquetas";
 import { formatearNumero } from "@/lib/formato";
 import { requerirSesion } from "@/server/auth";
 import { esAdminNacional } from "@/server/authz";
-import { activarUsuario, actualizarPerfilUsuario, borrarUsuarioDefinitivamente, eliminarUsuarioLogicamente } from "@/server/actions/usuarios";
+import {
+  actualizarPerfilUsuario,
+  eliminarUsuarioLogicamente,
+  obtenerUsuarioEdicion,
+} from "@/server/actions/usuarios";
 import { listarUsuariosAdministrables } from "@/server/queries/usuarios";
 
 export const metadata: Metadata = { title: "Gestión de usuarios" };
@@ -240,9 +244,8 @@ export default async function UsuariosPage({
             usuarioActualId={sesion.usuario.id}
             acciones={{
               actualizar: actualizarPerfilUsuario,
-              activar: activarUsuario,
               eliminarLogicamente: eliminarUsuarioLogicamente,
-              borrarDefinitivamente: borrarUsuarioDefinitivamente,
+              recuperar: obtenerUsuarioEdicion,
             }}
           />
 

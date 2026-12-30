@@ -26,6 +26,7 @@ import {
   ETIQUETAS_ESTADO_EQUIPO,
 } from "@/lib/etiquetas";
 import { formatearNumero } from "@/lib/formato";
+import { sufijoEstadoOpcion } from "@/lib/seleccion";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
 import { requerirSesion } from "@/server/auth";
 import { puedeCrearEquipos } from "@/server/authz";
@@ -112,11 +113,11 @@ export default async function EquiposPage({
 
   const opcionesRegiones = regiones.map((region) => ({
     valor: region.id,
-    etiqueta: region.nombre,
+    etiqueta: `${region.nombre}${sufijoEstadoOpcion(region.estado)}`,
   }));
   const opcionesZonas = zonas.map((zona) => ({
     valor: zona.id,
-    etiqueta: `${zona.nombre} · ${zona.regionNombre}`,
+    etiqueta: `${zona.nombre} · ${zona.regionNombre}${sufijoEstadoOpcion(zona.estado)}`,
   }));
   const opcionesEstados = ESTADOS_EQUIPO.map((estado) => ({
     valor: estado,

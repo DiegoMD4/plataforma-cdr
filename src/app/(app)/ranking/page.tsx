@@ -24,6 +24,7 @@ import type { Calificacion, FiltrosRanking } from "@/lib/dominio";
 import { ETIQUETAS_CALIFICACION } from "@/lib/etiquetas";
 import { formatearFecha, formatearNumero } from "@/lib/formato";
 import { hrefPagina, paginaValida, REGISTROS_POR_PAGINA } from "@/lib/paginacion";
+import { sufijoEstadoOpcion } from "@/lib/seleccion";
 import { requerirSesion } from "@/server/auth";
 import { listarRegiones } from "@/server/queries/organizacion";
 import { obtenerRanking } from "@/server/queries/ranking";
@@ -212,7 +213,7 @@ export default async function RankingPage({ searchParams }: RankingPageProps) {
                 <option value="">Todas las regiones</option>
                 {regiones.map((region) => (
                   <option key={region.id} value={region.id}>
-                    {region.nombre}
+                    {`${region.nombre}${sufijoEstadoOpcion(region.estado)}`}
                   </option>
                 ))}
               </select>

@@ -1,4 +1,4 @@
--- Ejecutar una vez en proyectos existentes para habilitar gestión y borrado físico seguro.
+-- Ejecutar una vez en proyectos existentes para habilitar la gestión de usuarios y la baja lógica.
 alter table public.usuarios
   add column if not exists eliminado_logico boolean not null default false;
 

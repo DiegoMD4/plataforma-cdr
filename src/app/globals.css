@@ -244,6 +244,10 @@ html[data-theme="dark"] .hover\:bg-navy-900:hover {
   background-color: #172438 !important;
 }
 
+html[data-theme="dark"] .hover\:bg-rose-50:hover {
+  background-color: #321e27 !important;
+}
+
 html[data-theme="dark"] .boton-primary {
   background-color: #213653 !important;
 }

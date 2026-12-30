@@ -6,26 +6,17 @@ import type {
   EstadoActivo,
   EstadoEquipo,
   Iglesia,
+  IglesiaGestion,
   OpcionEquipo,
+  OpcionIglesia,
   Region,
   Sesion,
   Zona,
+  ZonaGestion,
 } from "@/lib/dominio";
 import { crearClienteSupabaseServidor } from "@/lib/supabase/server";
 
-export interface OpcionZona extends Zona {
-  regionNombre: string;
-}
-
-export interface OpcionIglesia {
-  id: string;
-  nombre: string;
-  codigo: string;
-  zonaId: string;
-  zonaNombre: string;
-  regionId: string;
-  regionNombre: string;
-}
+export type OpcionZona = ZonaGestion;
 
 interface FilaRegion {
   id: string;
@@ -189,7 +180,7 @@ export async function listarRegiones(_sesion: Sesion): Promise<Region[]> {
   return cargarRegiones();
 }
 
-export async function listarZonas(_sesion: Sesion): Promise<OpcionZona[]> {
+export async function listarZonas(_sesion: Sesion): Promise<ZonaGestion[]> {
   void _sesion;
   const [zonas, regiones] = await Promise.all([cargarZonas(), cargarRegiones()]);
   const regionPorId = new Map(regiones.map((region) => [region.id, region]));
@@ -225,6 +216,7 @@ export async function listarOpcionesEquipos(
         id: equipo.id,
         nombre: equipo.nombre,
         codigo: equipo.codigo,
+        estado: equipo.estado,
         iglesiaNombre: iglesia.nombre,
         zonaNombre: zona.nombre,
         regionNombre: region.nombre,
@@ -255,6 +247,35 @@ export async function listarIglesiasEnAlcance(
         nombre: iglesia.nombre,
         codigo: iglesia.codigo,
         zonaId: zona.id,
+        zonaNombre: zona.nombre,
+        regionId: region.id,
+        regionNombre: region.nombre,
+        estado: iglesia.estado,
+      }];
+    })
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** Iglesias con su zona y región para la gestión de la estructura. */
+export async function listarIglesiasGestion(
+  _sesion: Sesion,
+): Promise<IglesiaGestion[]> {
+  void _sesion;
+  const [iglesias, zonas, regiones] = await Promise.all([
+    cargarIglesias(),
+    cargarZonas(),
+    cargarRegiones(),
+  ]);
+  const zonaPorId = new Map(zonas.map((zona) => [zona.id, zona]));
+  const regionPorId = new Map(regiones.map((region) => [region.id, region]));
+
+  return iglesias
+    .flatMap((iglesia) => {
+      const zona = zonaPorId.get(iglesia.zonaId);
+      const region = zona ? regionPorId.get(zona.regionId) : undefined;
+      if (!zona || !region) return [];
+      return [{
+        ...iglesia,
         zonaNombre: zona.nombre,
         regionId: region.id,
         regionNombre: region.nombre,
@@ -293,10 +314,10 @@ export async function listarEstructura(_sesion: Sesion): Promise<ArbolRegion[]> 
   for (const region of regionesDominio) {
     const zonasArbol = zonasDominio
       .filter((zona) => zona.regionId === region.id)
-      .flatMap((zona) => {
+      .map((zona) => {
         const iglesiasArbol = iglesiasDominio
           .filter((iglesia) => iglesia.zonaId === zona.id)
-          .flatMap((iglesia) => {
+          .map((iglesia) => {
             const equiposIglesia = equiposDominio
               .filter((equipo) => equipo.iglesiaId === iglesia.id)
               .map((equipo) => ({
@@ -308,12 +329,11 @@ export async function listarEstructura(_sesion: Sesion): Promise<ArbolRegion[]> 
                   ? lideres.get(equipo.liderId) ?? "Sin asignar"
                   : "Sin asignar",
               }));
-            return equiposIglesia.length ? [{ iglesia, equipos: equiposIglesia }] : [];
+            return { iglesia, equipos: equiposIglesia };
           });
-        return iglesiasArbol.length ? [{ zona, iglesias: iglesiasArbol }] : [];
+        return { zona, iglesias: iglesiasArbol };
       });
 
-    if (zonasArbol.length === 0) continue;
     arbol.push({
       region,
       zonas: zonasArbol,

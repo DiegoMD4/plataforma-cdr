@@ -43,6 +43,16 @@ export function puedeCrearEquipos(usuario: Usuario): boolean {
   return esAdminOrganizacional(usuario);
 }
 
+/** Solo el administrador nacional crea, edita y cambia el estado de la estructura. */
+export function puedeGestionarEstructura(usuario: Usuario): boolean {
+  return esAdminNacional(usuario);
+}
+
+/** Administradores nacionales, regionales y zonales editan equipos dentro de su ámbito. */
+export function puedeEditarEquipos(usuario: Usuario): boolean {
+  return esAdminOrganizacional(usuario);
+}
+
 export function puedeCrearEquipo(usuario: Usuario, iglesiaId: string): boolean {
   return Boolean(iglesiaId) && esAdminOrganizacional(usuario);
 }
