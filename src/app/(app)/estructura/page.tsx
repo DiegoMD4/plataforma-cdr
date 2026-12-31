@@ -23,7 +23,10 @@ export default async function EstructuraPage() {
   const puedeCrear = puedeCrearEquipos(usuario);
 
   const totalRegiones = arbol.length;
-  const totalZonas = arbol.reduce((total, region) => total + region.totalZonas, 0);
+  const totalZonas = arbol.reduce(
+    (total, region) => total + region.totalZonas,
+    0,
+  );
   const totalIglesias = arbol.reduce(
     (total, region) => total + region.totalIglesias,
     0,
@@ -61,7 +64,7 @@ export default async function EstructuraPage() {
         }
       />
 
-      <section
+    {/*   <section
         aria-label="Totales de la estructura"
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
@@ -85,7 +88,7 @@ export default async function EstructuraPage() {
           valor={formatearNumero(totalEquipos)}
           detalle="En tu ámbito"
         />
-      </section>
+      </section> */}
 
       {arbol.length === 0 ? (
         <EmptyState
