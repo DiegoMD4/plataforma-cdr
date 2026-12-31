@@ -140,7 +140,7 @@ export default async function UsuariosPage({
     <div className="space-y-6">
       <PageHeader titulo="Gestión de usuarios" />
 
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm text-slate-600">
+     {/*  <div className="flex flex-wrap items-center gap-x-8 gap-y-2 text-sm text-slate-600">
         <p>
           <span className="font-semibold tabular-nums text-navy-950">{formatearNumero(datos.totales.activos)}</span>{" "}
           {datos.totales.activos === 1 ? "usuario activo" : "usuarios activos"}
@@ -153,7 +153,7 @@ export default async function UsuariosPage({
           <span className="font-semibold tabular-nums text-navy-950">{formatearNumero(datos.totales.eliminados)}</span>{" "}
           {datos.totales.eliminados === 1 ? "eliminado lógicamente" : "eliminados lógicamente"}
         </p>
-      </div>
+      </div> */}
 
       <Card className="p-5">
         <form

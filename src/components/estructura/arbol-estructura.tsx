@@ -2,13 +2,7 @@
 
 import { useId, useState } from "react";
 import Link from "next/link";
-import {
-  ChevronDown,
-  Church,
-  MapPin,
-  User,
-  Users,
-} from "lucide-react";
+import { ChevronDown, Church, Users } from "lucide-react";
 
 import { cn } from "@/lib/cn";
 import type {
@@ -147,22 +141,9 @@ function TarjetaIglesia({ iglesia }: { iglesia: Iglesia }) {
           <h4 className="truncate text-sm font-semibold text-navy-950 sm:text-base">
             {iglesia.nombre}
           </h4>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 sm:text-sm">
-            <span>Código: {iglesia.codigo}</span>
-            <span aria-hidden="true" className="text-slate-400">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              {ubicacion}
-            </span>
-            <span aria-hidden="true" className="text-slate-400">
-              ·
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <User aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-              Responsable: {iglesia.pastor || "Sin asignar"}
-            </span>
+          <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
+            {iglesia.codigo} · {ubicacion} · Responsable:{" "}
+            {iglesia.pastor || "Sin asignar"}
           </p>
         </div>
       </div>
@@ -204,7 +185,7 @@ function TarjetaZona({
           {/* Pill de estado de la zona comentada temporalmente.
           <PillEstadoActivo estado={zona.estado} />
           */}
-        {/*   <span className="arbol-pill arbol-pill-conteo">
+          {/*   <span className="arbol-pill arbol-pill-conteo">
             {pluralizar(totalEquipos, "equipo", "equipos")}
           </span> */}
           <BotonColapso
@@ -268,20 +249,22 @@ function TarjetaRegion({ region }: { region: ArbolRegion }) {
             {datos.nombre}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
-            {datos.codigo}
+            {`${datos.codigo} · Responsable: ${datos.responsable}`}
             {/* {datos.descripcion ? ` · ${datos.descripcion}` : ""} */}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-      {/*     <PillEstadoActivo estado={datos.estado} /> */}
-          <PillPersona nombre={datos.responsable} />
-          {/* <span className="arbol-pill arbol-pill-resumen">{resumen}</span> */}
-          <BotonColapso
-            abierto={abierta}
-            etiqueta={`la región ${datos.nombre}`}
-            controls={idCuerpo}
-            onClick={() => setAbierta((valor) => !valor)}
-          />
+        <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {/*     <PillEstadoActivo estado={datos.estado} /> */}
+            {/*  <PillPersona nombre={datos.responsable} /> */}
+            <BotonColapso
+              abierto={abierta}
+              etiqueta={`la región ${datos.nombre}`}
+              controls={idCuerpo}
+              onClick={() => setAbierta((valor) => !valor)}
+            />
+          </div>
+          <p className="text-xs text-slate-500 sm:text-sm">{resumen}</p>
         </div>
       </div>
       {abierta ? (
